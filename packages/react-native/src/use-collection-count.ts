@@ -5,21 +5,20 @@ import {
   useIsFirestoreQueryEqual,
   useIsMounted,
 } from "./fork/helpers";
-import {
-  type FirestoreError,
-  getCountFromServer,
-} from "@react-native-firebase/firestore";
+import { countCollection } from "./observer/operations";
 import { query as firestoreQuery } from "./typed-modular";
 import type {
   QueryConstraints,
   DocumentData,
   CollectionReference,
+  FirestoreError,
   Query,
 } from "./firestore-types";
 import { getErrorMessage } from "./utils";
 
 function useCollectionCount<T extends DocumentData>(
-  collectionQuery?: Query<T>,
+  collectionQuery: Query<T>,
+  collectionPath: string,
 ): [number | undefined, boolean, FirestoreError | undefined, () => void] {
   const { error, loading, reset, setError, setValue, value } = useLoadingValue<
     number | undefined,
@@ -28,31 +27,34 @@ function useCollectionCount<T extends DocumentData>(
   const isMounted = useIsMounted();
   const ref = useIsFirestoreQueryEqual<Query<T>>(collectionQuery, reset);
 
-  const loadData = useCallback(async (q?: Query<T> | null) => {
-    if (!q) {
-      setValue(undefined);
-      return;
-    }
+  const loadData = useCallback(
+    async (q: Query<T> | undefined, path: string) => {
+      if (!q) {
+        setValue(undefined);
+        return;
+      }
 
-    try {
-      const result = await getCountFromServer(q);
-      if (isMounted.current) {
-        setValue(result.data().count);
+      try {
+        const count = await countCollection(q, path);
+        if (isMounted.current) {
+          setValue(count);
+        }
+      } catch (err) {
+        if (isMounted.current) {
+          setError(err as FirestoreError);
+        }
       }
-    } catch (err) {
-      if (isMounted.current) {
-        setError(err as FirestoreError);
-      }
-    }
-  }, []);
+    },
+    [],
+  );
 
   const reloadData = useCallback(
-    () => loadData(ref.current),
+    () => loadData(ref.current, collectionPath),
     [loadData, ref.current],
   );
 
   useEffect(() => {
-    loadData(ref.current).catch(setError);
+    loadData(ref.current, collectionPath).catch(setError);
   }, [ref.current]);
 
   return [value, loading, error, reloadData];
@@ -64,6 +66,7 @@ export function useCollectionCountOnceResult<T extends DocumentData>(
 ): ReadResult<number> {
   const [value, isLoading, error] = useCollectionCount(
     firestoreQuery(collectionRef, ...queryConstraints),
+    collectionRef.path,
   );
 
   return { value, isLoading, error };

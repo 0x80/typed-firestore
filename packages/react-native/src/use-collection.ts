@@ -42,7 +42,10 @@ export function useCollectionResult<T extends DocumentData>(
   ...constraints: QueryConstraints
 ) {
   return useCollectionValue(
-    useCollection_fork(collectionQuery(collection, constraints)),
+    useCollection_fork(
+      collectionQuery(collection, constraints),
+      collection.path,
+    ),
   );
 }
 
@@ -51,7 +54,10 @@ export function useCollectionOnceResult<T extends DocumentData>(
   ...constraints: QueryConstraints
 ) {
   return useCollectionValue(
-    useCollectionOnce_fork(collectionQuery(collection, constraints)),
+    useCollectionOnce_fork(
+      collectionQuery(collection, constraints),
+      collection.path,
+    ),
   );
 }
 
