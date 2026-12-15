@@ -51,25 +51,32 @@ function listen<S extends DocumentSnapshot | QuerySnapshot>(
 ): () => void {
   emit({ ...operation, type: "listen-start" });
 
-  const unsubscribe = subscribe(
-    (snapshot) => {
-      if (hasListeners()) {
-        const { fromCache, hasPendingWrites } = snapshot.metadata;
-        emit({
-          ...operation,
-          type: "listen-snapshot",
-          snapshot,
-          fromCache,
-          hasPendingWrites,
-        });
-      }
-      onNext(snapshot);
-    },
-    (error) => {
-      emit({ ...operation, type: "listen-error", error });
-      onError(error);
-    },
-  );
+  let unsubscribe: () => void;
+  try {
+    unsubscribe = subscribe(
+      (snapshot) => {
+        if (hasListeners()) {
+          const { fromCache, hasPendingWrites } = snapshot.metadata;
+          emit({
+            ...operation,
+            type: "listen-snapshot",
+            snapshot,
+            fromCache,
+            hasPendingWrites,
+          });
+        }
+        onNext(snapshot);
+      },
+      (error) => {
+        emit({ ...operation, type: "listen-error", error });
+        onError(error);
+      },
+    );
+  } catch (error) {
+    /** The SDK validates some queries only when subscribing. */
+    emit({ ...operation, type: "listen-error", error });
+    throw error;
+  }
 
   let hasEnded = false;
 

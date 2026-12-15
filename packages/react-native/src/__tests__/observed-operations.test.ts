@@ -29,6 +29,9 @@ import {
 } from "../observer/operations";
 import { observeFirestore } from "../observer/registry";
 
+/** Not every tsconfig in this monorepo includes a lib that declares it. */
+declare const console: { error: (...data: unknown[]) => void };
+
 const reference = { path: "items/a" } as DocumentReference;
 /** A query has no path, so the wrappers have to take it from the caller. */
 const query = {} as Query;
@@ -119,6 +122,40 @@ describe("listenToDocument", () => {
       [reference, expect.any(Function), expect.any(Function)],
       [reference, options, expect.any(Function), expect.any(Function)],
     ]);
+  });
+
+  it("reports and rethrows a synchronous throw", () => {
+    vi.mocked(onSnapshot).mockImplementationOnce(() => {
+      throw failure;
+    });
+    const onError = vi.fn();
+
+    expect(() =>
+      listenToDocument(reference, undefined, vi.fn(), onError),
+    ).toThrow(failure);
+
+    expect(types("document", "items/a")).toEqual([
+      "listen-start",
+      "listen-error",
+    ]);
+    expect((events[1] as { error: unknown }).error).toBe(failure);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("hands the snapshot to the caller when an observer throws", () => {
+    vi.mocked(onSnapshot).mockReturnValue(vi.fn());
+    const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
+    const removeBroken = observeFirestore(() => {
+      throw failure;
+    });
+    const onNext = vi.fn();
+
+    listenToDocument(reference, undefined, onNext, vi.fn());
+    subscribedCallbacks()[0](documentSnapshot);
+    removeBroken();
+    consoleError.mockRestore();
+
+    expect(onNext).toHaveBeenCalledExactlyOnceWith(documentSnapshot);
   });
 
   it("uses a new id for each subscription", () => {

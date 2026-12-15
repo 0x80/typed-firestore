@@ -136,6 +136,10 @@ logs the error with `console.error` and carries on with the other listeners and
 the operation. Events hold the same `data`, `options` and `snapshot` objects that
 the operation uses, not copies, so do not modify them.
 
+Do not call this package's read or write functions from a listener, for example
+to store the log in Firestore. Each call emits events, which call the listener
+again, so one write turns into an endless series of writes.
+
 ## Limits
 
 - Transactions emit nothing. Their reads and writes take effect at commit, so an
