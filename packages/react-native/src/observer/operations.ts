@@ -21,8 +21,10 @@ import type {
   QuerySnapshot,
   SnapshotListenOptions,
 } from "~/firestore-types";
-import type { ReadSource } from "./events";
+import type { ReadStartEvent } from "./events";
 import { emit, hasListeners, nextOperationId } from "./registry";
+
+type ReadSource = ReadStartEvent["source"];
 
 type Operation = {
   id: number;

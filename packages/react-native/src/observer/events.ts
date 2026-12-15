@@ -14,8 +14,6 @@ type EventBase = {
   path: string;
 };
 
-export type ReadSource = "default" | "cache" | "server";
-
 export type ListenStartEvent = EventBase & { type: "listen-start" };
 
 export type ListenSnapshotEvent = EventBase & {
@@ -35,7 +33,7 @@ export type ListenEndEvent = EventBase & { type: "listen-end" };
 export type ReadStartEvent = EventBase & {
   type: "read-start";
   operation: "get" | "count";
-  source: ReadSource;
+  source: "default" | "cache" | "server";
 };
 
 export type ReadSuccessEvent = EventBase &

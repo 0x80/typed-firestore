@@ -4,10 +4,10 @@ description: "Log every Firestore listener, read and write that the Typed Firest
 
 # React - Observing
 
-The hooks call the Firebase SDK for you, so your app cannot see when a hook subscribes,
-which snapshot came from the cache, or when a write lands between two snapshots.
-`observeFirestore` reports each of these as an event, in the order they happen.
-Use it when data arrives in an order you did not expect.
+The hooks call the Firebase SDK for you, so your app cannot see when a hook
+subscribes, which snapshot came from the cache, or when a write lands between
+two snapshots. `observeFirestore` reports each of these as an event, in the
+order they happen. Use it when data arrives in an order you did not expect.
 
 ## Registering a Listener
 
