@@ -1,0 +1,153 @@
+---
+description: "Log every Firestore listener, read and write that the Typed Firestore React package performs, in the order they happen."
+---
+
+# React - Observing
+
+The hooks call the Firebase SDK for you, so your app cannot see when a hook subscribes,
+which snapshot came from the cache, or when a write lands between two snapshots.
+`observeFirestore` reports each of these as an event, in the order they happen.
+Use it when data arrives in an order you did not expect.
+
+## Registering a Listener
+
+Register in your entry file, before the first render.
+
+```ts
+import { observeFirestore } from "@typed-firestore/react";
+
+observeFirestore((event) => {
+  console.log(event.type, event.path);
+});
+```
+
+`observeFirestore` returns a function that removes the listener. Return it from
+an effect if you only want to observe while a component is mounted.
+
+```ts
+useEffect(
+  () => observeFirestore((event) => console.log(event.type, event.path)),
+  [],
+);
+```
+
+React runs the effects of child components first, so this misses the
+subscriptions that children start in the same render.
+
+Do not register at the top level of a component file. Fast Refresh runs that
+file again after each edit and registers another listener, so every event is
+logged twice, then three times.
+
+## Event Fields
+
+Every event has these fields.
+
+| Field       | Description                                                               |
+| ----------- | ------------------------------------------------------------------------- |
+| `type`      | What happened, see [event types](#event-types)                            |
+| `id`        | A number shared by all events of one subscription, read or write          |
+| `timestamp` | `Date.now()` at the moment of the event                                   |
+| `target`    | `"document"` or `"collection"`                                            |
+| `path`      | The path of the document, or of the collection you passed to the function |
+
+Two hooks on the same document have the same `path` and different ids.
+
+## Event Types
+
+| Type              | When                   | Extra fields                                                                     |
+| ----------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| `listen-start`    | A hook subscribes      |                                                                                  |
+| `listen-snapshot` | A snapshot arrives     | `snapshot`, `fromCache`, `hasPendingWrites`                                      |
+| `listen-error`    | The subscription fails | `error`                                                                          |
+| `listen-end`      | The hook unsubscribes  |                                                                                  |
+| `read-start`      | A one-time read begins | `operation`, `source`                                                            |
+| `read-success`    | The read resolves      | `operation`, `snapshot`, `fromCache`                                             |
+| `read-error`      | The read rejects       | `error`                                                                          |
+| `write-start`     | A write is called      | `operation`, `data` for a set or update, `options` for a set called with options |
+| `write-success`   | The write resolves     |                                                                                  |
+| `write-error`     | The write fails        | `error`                                                                          |
+
+The `operation` of a read is `"get"`. The `operation` of a write is `"set"`,
+`"update"` or `"delete"`. `snapshot` is the snapshot object from the SDK.
+
+In Strict Mode, React subscribes, unsubscribes and subscribes again when a
+component mounts. You see `listen-start`, `listen-end` and `listen-start`, with
+two different ids.
+
+A one-time read that resolves after its component unmounted still emits
+`read-success`. The hook discards the value.
+
+## Logging Example
+
+`FirestoreEvent` is a union on `type`, so a `switch` gives you the extra fields.
+
+```ts
+import { observeFirestore, type FirestoreEvent } from "@typed-firestore/react";
+
+function details(event: FirestoreEvent) {
+  switch (event.type) {
+    case "listen-snapshot":
+      return `fromCache=${event.fromCache} pending=${event.hasPendingWrites}`;
+    case "read-success":
+      return event.operation === "get" ? `fromCache=${event.fromCache}` : "";
+    case "write-start":
+      return event.operation;
+    case "listen-error":
+    case "read-error":
+    case "write-error":
+      return String(event.error);
+    default:
+      return "";
+  }
+}
+
+observeFirestore((event) => {
+  console.log(`#${event.id}`, event.type, event.path, details(event));
+});
+```
+
+## Following a Write
+
+This is the log of a component that uses `useDocument(refs.users, "alice")` and
+calls `user.update({ displayName: "Alice" })` after the first snapshot.
+
+```
+#1 listen-start users/alice
+#1 listen-snapshot users/alice fromCache=false pending=false
+#2 write-start users/alice update
+#1 listen-snapshot users/alice fromCache=false pending=true
+#2 write-success users/alice
+```
+
+The second snapshot has `pending=true` because the SDK applies a write locally
+before the server has it. `write-success` tells you that the server accepted the
+write. If the server rejects it you get `write-error`, and another snapshot with
+the old data.
+
+## Listeners Cannot Change Operations
+
+The package ignores what a listener returns. If a listener throws, the package
+logs the error with `console.error` and carries on with the other listeners and
+the operation. Events hold the same `data`, `options` and `snapshot` objects that
+the operation uses, not copies, so do not modify them.
+
+## Limits
+
+- Transactions emit nothing. Their reads and writes take effect at commit, so an
+  event per call would show an order that never happened.
+- Calls that your app makes on the Firebase SDK directly are not reported.
+- A snapshot is reported only when the data changes. If the cache already matches
+  the server, you see one `listen-snapshot` with `fromCache: true` and no second
+  event when the server confirms it. For the same reason there is no event when
+  `hasPendingWrites` becomes false. Use `write-success` for that.
+- A write resolves when the server acknowledges it. While the device is offline
+  you see `write-start` and nothing more until the connection returns.
+- `source` is always `"default"`, because no hook or function lets you choose a
+  source yet.
+- The `path` of a collection event does not describe the query constraints. Two
+  different queries on one collection have the same path.
+
+## Stability
+
+A minor release may add event types and fields, so give a `switch` on `type` a
+`default` branch. Removing or renaming a field is a breaking change.

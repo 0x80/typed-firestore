@@ -92,6 +92,7 @@ export default defineConfig({
           { text: "Functions", link: "/react/functions" },
           { text: "Write Functions", link: "/react/write-functions" },
           { text: "Error Handling", link: "/react/error-handling" },
+          { text: "Observing", link: "/react/observing" },
         ],
       },
       {
@@ -100,6 +101,7 @@ export default defineConfig({
           { text: "Hooks", link: "/react-native/hooks" },
           { text: "Functions", link: "/react-native/functions" },
           { text: "Write Functions", link: "/react-native/write-functions" },
+          { text: "Observing", link: "/react-native/observing" },
         ],
       },
       {

@@ -272,6 +272,14 @@ In that sense, you do not even need the loading state at all. It would be
 sufficient to simply wait for the data to become defined, but for code
 readability I would still recommend using the loading state variable.
 
+## Observing Firestore Activity
+
+`observeFirestore` calls your listener for every subscription, one-time read and
+write this package performs, in the order they happen. Use it to find out why
+data arrives in an order you did not expect. See
+[Observing](https://typed-firestore.codecompose.dev/react-native/observing) for the
+events and their limits.
+
 ## Fork
 
 This library is currently based on a fork of
