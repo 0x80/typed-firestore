@@ -1,4 +1,3 @@
-import { getDoc } from "@react-native-firebase/firestore";
 import { doc } from "~/typed-modular";
 import { invariant, snapshotExists } from "~/utils";
 import type {
@@ -10,12 +9,13 @@ import {
   makeMutableDocument,
   makeMutableDocumentTx,
 } from "./make-mutable-document";
+import { readDocument } from "./observer/operations";
 
 export async function getDocument<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   invariant(
     snapshotExists(snapshot),
@@ -29,7 +29,7 @@ export async function getDocumentMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   if (!snapshotExists(snapshot)) return;
 
@@ -40,7 +40,7 @@ export async function getDocumentData<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const docSnap = await getDoc(doc(collectionRef, documentId));
+  const docSnap = await readDocument(doc(collectionRef, documentId));
 
   invariant(
     snapshotExists(docSnap),
@@ -54,7 +54,7 @@ export async function getDocumentDataMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   if (!snapshotExists(snapshot)) return;
 
