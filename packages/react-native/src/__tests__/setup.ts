@@ -26,6 +26,8 @@ vi.mock("@react-native-firebase/firestore", () => {
     orderBy: vi.fn().mockReturnValue(createQueryConstraint()),
     onSnapshot: vi.fn(),
     getDoc: vi.fn(),
+    getDocs: vi.fn(),
+    getCountFromServer: vi.fn(),
     setDoc: vi.fn().mockResolvedValue(undefined),
     deleteDoc: vi.fn().mockResolvedValue(undefined),
     updateDoc: vi.fn().mockResolvedValue(undefined),
