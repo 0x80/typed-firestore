@@ -38,6 +38,38 @@ Do not register at the top level of a component file. Fast Refresh runs that
 file again after each edit and registers another listener, so every event is
 logged twice, then three times.
 
+## Reading outside hooks
+
+Use `readDocument` and `readCollection` for one-time reads, or
+`listenToDocument` and `listenToCollection` for subscriptions. These functions
+return SDK snapshots or unsubscribe functions and report the same events as
+the hooks. Pass the collection path alongside a query so the observer can
+identify the collection.
+
+```ts
+import {
+  listenToDocument,
+  readCollection,
+} from "@typed-firestore/react-native";
+
+const unsubscribe = listenToDocument(
+  userRef,
+  { includeMetadataChanges: true },
+  (snapshot) => console.log(snapshot.metadata.fromCache),
+  (error) => console.error(error),
+);
+
+const snapshot = await readCollection(itemsQuery, refs.items.path, "server");
+```
+
+Pass `undefined` for the default listener options. Both read functions accept
+`"default"`, `"cache"` or `"server"` as the last argument. A failed read emits
+`read-error` with the same operation and source as `read-start`, then rejects.
+
+If the SDK throws during subscription setup, the listener functions emit
+`listen-error` and rethrow. The document and collection result hooks return
+that error in their `error` field.
+
 ## Event Fields
 
 Every event has these fields.
@@ -56,13 +88,13 @@ Two hooks on the same document have the same `path` and different ids.
 
 | Type              | When                            | Extra fields                                                                     |
 | ----------------- | ------------------------------- | -------------------------------------------------------------------------------- |
-| `listen-start`    | A hook subscribes               |                                                                                  |
+| `listen-start`    | A subscription starts           |                                                                                  |
 | `listen-snapshot` | A snapshot arrives              | `snapshot`, `fromCache`, `hasPendingWrites`                                      |
 | `listen-error`    | The subscription fails          | `error`                                                                          |
-| `listen-end`      | The hook unsubscribes           |                                                                                  |
+| `listen-end`      | A subscription ends             |                                                                                  |
 | `read-start`      | A one-time read or count begins | `operation`, `source`                                                            |
 | `read-success`    | The read or count resolves      | `operation`, then `snapshot` and `fromCache` for a get, or `count` for a count   |
-| `read-error`      | The read or count rejects       | `error`                                                                          |
+| `read-error`      | The read or count rejects       | `operation`, `source`, `error`                                                   |
 | `write-start`     | A write is called               | `operation`, `data` for a set or update, `options` for a set called with options |
 | `write-success`   | The write resolves              |                                                                                  |
 | `write-error`     | The write fails                 | `error`                                                                          |
@@ -149,14 +181,12 @@ write turns into an endless series of writes.
 - Transactions emit nothing. Their reads and writes take effect at commit, so an
   event per call would show an order that never happened.
 - Calls that your app makes on React Native Firebase directly are not reported.
-- A snapshot is reported only when the data changes. If the cache already matches
-  the server, you see one `listen-snapshot` with `fromCache: true` and no second
-  event when the server confirms it. For the same reason there is no event when
-  `hasPendingWrites` becomes false. Use `write-success` for that.
+- Hooks use default listener options, so a server confirmation that changes
+  only metadata does not produce a second snapshot. Direct listeners can opt
+  in with `includeMetadataChanges: true`.
 - A write resolves when the server acknowledges it. While the device is offline
   you see `write-start` and nothing more until the connection returns.
-- `source` is always `"default"`, because no hook or function lets you choose a
-  source yet.
+- Counts use the server and report `"default"` because they have no source option.
 - The `path` of a collection event does not describe the query constraints. Two
   different queries on one collection have the same path.
 

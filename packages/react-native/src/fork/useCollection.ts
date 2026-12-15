@@ -42,17 +42,17 @@ export function useCollection_fork<T extends DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = listenToCollection(
-      ref.current,
-      collectionPath!,
-      options?.snapshotListenOptions,
-      setValue,
-      setError,
-    );
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return listenToCollection(
+        ref.current,
+        collectionPath!,
+        options?.snapshotListenOptions,
+        setValue,
+        setError,
+      );
+    } catch (err) {
+      setError(err as FirestoreError);
+    }
   }, [ref.current]);
 
   return [value!, loading, error];

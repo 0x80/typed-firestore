@@ -37,20 +37,20 @@ export const useDocument_fork = <T extends DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = listenToDocument(
-      ref.current,
-      options?.snapshotListenOptions,
-      setValue,
-      (err) => {
-        if (err instanceof Error) {
-          setError(err);
-        }
-      },
-    );
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return listenToDocument(
+        ref.current,
+        options?.snapshotListenOptions,
+        setValue,
+        (err) => {
+          if (err instanceof Error) {
+            setError(err);
+          }
+        },
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(String(err)));
+    }
   }, [ref.current]);
 
   return [value!, loading, error];
