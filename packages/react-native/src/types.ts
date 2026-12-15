@@ -1,9 +1,19 @@
-import type { UpdateData } from "@react-native-firebase/firestore";
+import type {
+  FirestoreError,
+  UpdateData,
+} from "@react-native-firebase/firestore";
 import type {
   DocumentData,
   DocumentReference,
   Transaction,
 } from "./firestore-types";
+
+/** A missing document and a failed read both finish loading. Only failures carry an error. */
+export type ReadResult<T> = {
+  value: T | undefined;
+  isLoading: boolean;
+  error: FirestoreError | undefined;
+};
 
 /**
  * A simple serialize-able document type. Use this when defining functions that

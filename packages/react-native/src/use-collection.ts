@@ -5,41 +5,69 @@ import type {
   DocumentData,
   QueryConstraints,
 } from "./firestore-types";
-import { useCollection_fork, useCollectionOnce_fork } from "./fork";
+import {
+  type CollectionHook,
+  type CollectionOnceHook,
+  useCollection_fork,
+  useCollectionOnce_fork,
+} from "./fork";
 import { makeMutableDocument } from "./make-mutable-document";
-import type { FsMutableDocument } from "./types";
 import { query } from "./typed-modular";
+import type { FsMutableDocument } from "./types";
 import { getErrorMessage } from "./utils";
+
+function collectionQuery<T extends DocumentData>(
+  collection: CollectionReference<T>,
+  constraints: QueryConstraints,
+) {
+  return constraints.length
+    ? query(collection, ...constraints)
+    : query(collection, limit(500));
+}
+
+function useCollectionValue<T extends DocumentData>([
+  snapshot,
+  isLoading,
+  error,
+]: CollectionHook<T> | CollectionOnceHook<T>) {
+  const value = useMemo(
+    () => snapshot?.docs.map((item) => makeMutableDocument(item)),
+    [snapshot],
+  );
+  return { value, isLoading, error };
+}
+
+export function useCollectionResult<T extends DocumentData>(
+  collection: CollectionReference<T>,
+  ...constraints: QueryConstraints
+) {
+  return useCollectionValue(
+    useCollection_fork(collectionQuery(collection, constraints)),
+  );
+}
+
+export function useCollectionOnceResult<T extends DocumentData>(
+  collection: CollectionReference<T>,
+  ...constraints: QueryConstraints
+) {
+  return useCollectionValue(
+    useCollectionOnce_fork(collectionQuery(collection, constraints)),
+  );
+}
 
 export function useCollection<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
 ): [FsMutableDocument<T>[], false] | [undefined, true] {
-  const hasNoConstraints = queryConstraints.length === 0;
-
-  const _query = hasNoConstraints
-    ? query(collectionRef, limit(500))
-    : query(collectionRef, ...queryConstraints);
-
-  /**
-   * We do not need the loading state really. If there is no data, and there is
-   * no error, it means data is still loading.
-   */
-  const [snapshot, , error] = useCollection_fork(_query);
-
+  const { value: docs, error } = useCollectionResult(
+    collectionRef,
+    ...queryConstraints,
+  );
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
     );
   }
-
-  const docs = useMemo(() => {
-    if (!snapshot) {
-      return undefined;
-    }
-    return snapshot.docs.map((doc) => makeMutableDocument(doc));
-  }, [snapshot]);
-
   return docs ? [docs, false] : [undefined, true];
 }
 
@@ -47,31 +75,15 @@ export function useCollectionOnce<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
 ): [FsMutableDocument<T>[], false] | [undefined, true] {
-  const hasNoConstraints = queryConstraints.length === 0;
-
-  const _query = hasNoConstraints
-    ? query(collectionRef, limit(500))
-    : query(collectionRef, ...queryConstraints);
-
-  /**
-   * We do not need the loading state really. If there is no data, and there is
-   * no error, it means data is still loading.
-   */
-  const [snapshot, , error] = useCollectionOnce_fork(_query);
-
+  const { value: docs, error } = useCollectionOnceResult(
+    collectionRef,
+    ...queryConstraints,
+  );
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
     );
   }
-
-  const docs = useMemo(() => {
-    if (!snapshot) {
-      return undefined;
-    }
-    return snapshot.docs.map((doc) => makeMutableDocument(doc));
-  }, [snapshot]);
-
   return docs ? [docs, false] : [undefined, true];
 }
 
@@ -79,26 +91,15 @@ export function useCollectionMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
 ): [FsMutableDocument<T>[] | undefined, boolean] {
-  const hasNoConstraints = queryConstraints.length === 0;
-
-  const _query = hasNoConstraints
-    ? query(collectionRef, limit(500))
-    : query(collectionRef, ...queryConstraints);
-
-  const [snapshot, isLoading, error] = useCollection_fork(_query);
-
+  const {
+    value: docs,
+    error,
+    isLoading,
+  } = useCollectionResult(collectionRef, ...queryConstraints);
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
     );
   }
-
-  const docs = useMemo(() => {
-    if (!snapshot) {
-      return undefined;
-    }
-    return snapshot.docs.map((doc) => makeMutableDocument(doc));
-  }, [snapshot]);
-
   return [docs, isLoading];
 }
