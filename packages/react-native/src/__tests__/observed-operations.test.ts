@@ -26,16 +26,15 @@ import type {
   Query,
   QuerySnapshot,
 } from "../firestore-types";
-import type { FirestoreEvent } from "../observer";
 import {
-  countCollection,
+  type FirestoreEvent,
+  observeFirestore,
   listenToCollection,
   listenToDocument,
   readCollection,
   readDocument,
-  writeDocument,
-} from "../observer/operations";
-import { observeFirestore } from "../observer/registry";
+} from "~/index";
+import { countCollection, writeDocument } from "~/observer/operations";
 
 /** Not every tsconfig in this monorepo includes a lib that declares it. */
 declare const console: { error: (...data: unknown[]) => void };
@@ -241,11 +240,16 @@ describe("readDocument", () => {
   });
 
   it("reports and rethrows a failure", async () => {
-    vi.mocked(getDoc).mockRejectedValue(failure);
+    vi.mocked(getDocFromServer).mockRejectedValue(failure);
 
-    await expect(readDocument(reference)).rejects.toBe(failure);
+    await expect(readDocument(reference, "server")).rejects.toBe(failure);
 
     expect(types("document", "items/a")).toEqual(["read-start", "read-error"]);
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: "server",
+      error: failure,
+    });
     expect((events[1] as { error: unknown }).error).toBe(failure);
   });
 });
@@ -270,11 +274,16 @@ describe("readCollection", () => {
   });
 
   it("reports and rethrows a failure", async () => {
-    vi.mocked(getDocs).mockRejectedValue(failure);
+    vi.mocked(getDocsFromCache).mockRejectedValue(failure);
 
-    await expect(readCollection(query, "items")).rejects.toBe(failure);
+    await expect(readCollection(query, "items", "cache")).rejects.toBe(failure);
 
     expect(types("collection", "items")).toEqual(["read-start", "read-error"]);
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: "cache",
+      error: failure,
+    });
   });
 });
 
@@ -301,6 +310,11 @@ describe("countCollection", () => {
     await expect(countCollection(query, "items")).rejects.toBe(failure);
 
     expect(types("collection", "items")).toEqual(["read-start", "read-error"]);
+    expect(events[1]).toMatchObject({
+      operation: "count",
+      source: "default",
+      error: failure,
+    });
   });
 });
 

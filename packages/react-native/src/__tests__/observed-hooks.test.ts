@@ -63,6 +63,29 @@ it("a collection hook reports the collection path", async () => {
   ]);
 });
 
+it.each(["document", "collection"] as const)(
+  "returns a synchronous %s subscription failure and reports it once",
+  async (target) => {
+    const failure = new Error("invalid subscription");
+    vi.mocked(onSnapshot).mockImplementationOnce(() => {
+      throw failure;
+    });
+    const useResult =
+      target === "document"
+        ? () => useSpecificDocumentResult(ref)
+        : () => useCollectionResult(items);
+    const hook = await renderHook(() => {
+      const { error, isLoading } = useResult();
+      return { error, isLoading };
+    });
+    expect(hook.current.error).toBe(failure);
+    expect(hook.current.isLoading).toBe(false);
+    await hook.unmount();
+    expect(types()).toEqual(["listen-start", "listen-error"]);
+    expect(events[1]).toMatchObject({ target, error: failure });
+  },
+);
+
 it("a once read that resolves after unmount still reports success", async () => {
   let resolve!: (snapshot: DocumentSnapshot) => void;
   vi.mocked(getDoc).mockReturnValue(

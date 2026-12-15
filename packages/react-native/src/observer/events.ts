@@ -30,11 +30,12 @@ export type ListenErrorEvent = EventBase & {
 
 export type ListenEndEvent = EventBase & { type: "listen-end" };
 
-export type ReadStartEvent = EventBase & {
-  type: "read-start";
+type ReadRequest = EventBase & {
   operation: "get" | "count";
   source: "default" | "cache" | "server";
 };
+
+export type ReadStartEvent = ReadRequest & { type: "read-start" };
 
 export type ReadSuccessEvent = EventBase &
   (
@@ -46,7 +47,10 @@ export type ReadSuccessEvent = EventBase &
     | { type: "read-success"; operation: "count"; count: number }
   );
 
-export type ReadErrorEvent = EventBase & { type: "read-error"; error: unknown };
+export type ReadErrorEvent = ReadRequest & {
+  type: "read-error";
+  error: unknown;
+};
 
 export type WriteStartEvent = EventBase &
   (

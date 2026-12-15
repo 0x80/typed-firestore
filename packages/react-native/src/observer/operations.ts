@@ -145,7 +145,7 @@ async function read<S extends DocumentSnapshot | QuerySnapshot>(
   try {
     snapshot = await get();
   } catch (error) {
-    emit({ ...operation, type: "read-error", error });
+    emit({ ...operation, type: "read-error", operation: "get", source, error });
     throw error;
   }
 
@@ -212,7 +212,13 @@ export async function countCollection<T extends DocumentData>(
     const snapshot = await getCountFromServer(query);
     count = snapshot.data().count;
   } catch (error) {
-    emit({ ...operation, type: "read-error", error });
+    emit({
+      ...operation,
+      type: "read-error",
+      operation: "count",
+      source: "default",
+      error,
+    });
     throw error;
   }
 
