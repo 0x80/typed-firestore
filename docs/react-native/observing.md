@@ -70,9 +70,9 @@ Two hooks on the same document have the same `path` and different ids.
 The `operation` of a read is `"get"` or `"count"`. The `operation` of a write is
 `"set"`, `"update"` or `"delete"`. `snapshot` is the snapshot object from the SDK.
 
-In Strict Mode, React subscribes, unsubscribes and subscribes again when a
-component mounts. You see `listen-start`, `listen-end` and `listen-start`, with
-two different ids.
+In development, Strict Mode makes React subscribe, unsubscribe and subscribe
+again when a component mounts. You then see `listen-start`, `listen-end` and
+`listen-start`, with two different ids.
 
 A one-time read that resolves after its component unmounted still emits
 `read-success`. The hook discards the value.
@@ -138,9 +138,11 @@ logs the error with `console.error` and carries on with the other listeners and
 the operation. Events hold the same `data`, `options` and `snapshot` objects that
 the operation uses, not copies, so do not modify them.
 
-Do not call this package's read or write functions from a listener, for example
-to store the log in Firestore. Each call emits events, which call the listener
-again, so one write turns into an endless series of writes.
+Do not call this package's read or write functions from a listener, and do not
+unmount components there. Both emit events of their own, and the other listeners
+receive those before the event in progress. A listener that writes on every
+event, for example to store the log in Firestore, also calls itself again, so one
+write turns into an endless series of writes.
 
 ## Limits
 
