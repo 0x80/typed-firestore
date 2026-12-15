@@ -47,8 +47,10 @@
     "@react-native-firebase/app": "~26.1.0",
     "@react-native-firebase/firestore": "~26.1.0",
     "@types/react": "^19.2.18",
+    "@types/react-test-renderer": "19",
     "del-cli": "^7.0.0",
     "react": "^19.2.8",
+    "react-test-renderer": "19.2.8",
     "tsdown": "^0.22.14",
     "vitest": "^4.1.10"
   },
