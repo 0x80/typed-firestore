@@ -1,3 +1,4 @@
+export * from "./firestore";
 export * from "./firestore-types";
 export * from "./get-collection-count";
 export * from "./get-document";

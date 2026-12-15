@@ -316,6 +316,34 @@ declare global {
 }
 ```
 
+### Read middleware
+
+Register middleware before rendering to observe reads made by hooks and
+helpers. The five entry points are `registerGetDocMiddleware`,
+`registerGetDocsMiddleware`, `registerGetCountMiddleware`,
+`registerOnDocSnapshotMiddleware` and
+`registerOnDocsSnapshotMiddleware`. Each returns a function
+that removes that registration for future calls. Transaction reads stay on
+the transaction. With no registrations, reads go directly to the SDK.
+
+```ts
+const remove = registerOnDocSnapshotMiddleware((context, next) => {
+  const unsubscribe = next({
+    ...context,
+    onNext(snapshot) {
+      recordRead(snapshot.metadata.fromCache);
+      context.onNext(snapshot);
+    },
+  });
+  return unsubscribe;
+});
+```
+
+Middleware runs in registration order. Return the promise or unsubscribe
+function from `next(context)` and forward errors to preserve caller behavior.
+The underlying typed operations are also exported as `getDoc`, `getDocs`,
+`getCount`, `onDocSnapshot` and `onDocsSnapshot`.
+
 ### Handling read failures in a component
 
 Use the result hooks to handle Firestore errors without throwing during render.

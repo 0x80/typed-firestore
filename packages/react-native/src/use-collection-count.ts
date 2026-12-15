@@ -5,10 +5,8 @@ import {
   useIsFirestoreQueryEqual,
   useIsMounted,
 } from "./fork/helpers";
-import {
-  type FirestoreError,
-  getCountFromServer,
-} from "@react-native-firebase/firestore";
+import { getCount } from "./firestore";
+import { type FirestoreError } from "@react-native-firebase/firestore";
 import { query as firestoreQuery } from "./typed-modular";
 import type {
   QueryConstraints,
@@ -35,7 +33,7 @@ function useCollectionCount<T extends DocumentData>(
     }
 
     try {
-      const result = await getCountFromServer(q);
+      const result = await getCount(q);
       if (isMounted.current) {
         setValue(result.data().count);
       }
