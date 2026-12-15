@@ -1,4 +1,4 @@
-import { getCount } from "./firestore";
+import { getCount } from "~/firestore";
 import type {
   CollectionReference,
   DocumentData,

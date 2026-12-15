@@ -7,8 +7,8 @@ import type {
   DocumentData,
   DocumentReference,
   DocumentSnapshot,
-} from "../firestore-types";
-import { MiddlewareManager } from "./middleware-manager";
+} from "~/firestore-types";
+import { MiddlewareManager } from "~/firestore/middleware-manager";
 
 export type GetSource = "default" | "cache" | "server";
 

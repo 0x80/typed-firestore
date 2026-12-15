@@ -1,6 +1,6 @@
 import { getCountFromServer } from "@react-native-firebase/firestore";
-import type { DocumentData, Query } from "../firestore-types";
-import { MiddlewareManager } from "./middleware-manager";
+import type { DocumentData, Query } from "~/firestore-types";
+import { MiddlewareManager } from "~/firestore/middleware-manager";
 
 const manager = new MiddlewareManager<
   { query: Query },

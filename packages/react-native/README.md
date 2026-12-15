@@ -341,6 +341,10 @@ const remove = registerOnDocSnapshotMiddleware((context, next) => {
 
 Middleware runs in registration order. Return the promise or unsubscribe
 function from `next(context)` and forward errors to preserve caller behavior.
+If listener middleware throws during setup, result hooks return the error.
+Once `next(context)` has subscribed, return its unsubscribe function or call
+it before throwing so the listener is cleaned up.
+
 The underlying typed operations are also exported as `getDoc`, `getDocs`,
 `getCount`, `onDocSnapshot` and `onDocsSnapshot`.
 

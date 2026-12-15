@@ -1,4 +1,4 @@
-import { getDocs, onDocsSnapshot } from "../firestore";
+import { getDocs, onDocsSnapshot } from "~/firestore";
 import type { FirestoreError } from "@react-native-firebase/firestore";
 import { useCallback, useEffect, useMemo } from "react";
 import type { DocumentData, Query, QuerySnapshot } from "~/firestore-types";
@@ -33,16 +33,16 @@ export function useCollection_fork<T extends DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = onDocsSnapshot(
-      ref.current,
-      options?.snapshotListenOptions,
-      setValue,
-      setError,
-    );
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return onDocsSnapshot(
+        ref.current,
+        options?.snapshotListenOptions,
+        setValue,
+        setError,
+      );
+    } catch (err) {
+      setError(err as FirestoreError);
+    }
   }, [ref.current]);
 
   return [value!, loading, error];

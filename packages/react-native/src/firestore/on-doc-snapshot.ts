@@ -7,8 +7,8 @@ import type {
   DocumentReference,
   DocumentSnapshot,
   SnapshotListenOptions,
-} from "../firestore-types";
-import { MiddlewareManager } from "./middleware-manager";
+} from "~/firestore-types";
+import { MiddlewareManager } from "~/firestore/middleware-manager";
 
 const manager = new MiddlewareManager<
   {

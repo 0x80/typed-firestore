@@ -3,9 +3,9 @@ import {
   getDocsFromCache,
   getDocsFromServer,
 } from "@react-native-firebase/firestore";
-import type { DocumentData, Query, QuerySnapshot } from "../firestore-types";
-import type { GetSource } from "./get-doc";
-import { MiddlewareManager } from "./middleware-manager";
+import type { DocumentData, Query, QuerySnapshot } from "~/firestore-types";
+import type { GetSource } from "~/firestore/get-doc";
+import { MiddlewareManager } from "~/firestore/middleware-manager";
 
 const manager = new MiddlewareManager<
   { query: Query; source: GetSource },

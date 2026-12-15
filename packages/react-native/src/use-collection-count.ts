@@ -5,7 +5,7 @@ import {
   useIsFirestoreQueryEqual,
   useIsMounted,
 } from "./fork/helpers";
-import { getCount } from "./firestore";
+import { getCount } from "~/firestore";
 import { type FirestoreError } from "@react-native-firebase/firestore";
 import { query as firestoreQuery } from "./typed-modular";
 import type {

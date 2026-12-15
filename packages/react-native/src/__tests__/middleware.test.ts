@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import * as sdk from "@react-native-firebase/firestore";
 import {
   type CollectionReference,
@@ -11,15 +11,17 @@ import {
   registerOnDocSnapshotMiddleware,
   registerOnDocsSnapshotMiddleware,
   useDocument,
+  useDocumentResult,
   useDocumentOnce,
   useCollection,
+  useCollectionResult,
   useCollectionOnce,
   useCollectionCountOnce,
   getCollectionCount,
   getDocumentMaybe,
   getDocuments,
-} from "../index";
-import { renderHook } from "./render-hook";
+} from "~/index";
+import { renderHook } from "~/__tests__/render-hook";
 
 const ref = { path: "items/a" } as DocumentReference;
 const items = { path: "items" } as CollectionReference;
@@ -119,4 +121,32 @@ it("observes each hook and helper read once and preserves listener cleanup", asy
     "count",
   ]);
   for (const stop of stops) stop();
+});
+
+it("returns a synchronous document listener setup error", async () => {
+  const error = new Error("document setup failed");
+  const remove = registerOnDocSnapshotMiddleware(() => {
+    throw error;
+  });
+  onTestFinished(remove);
+
+  const hook = await renderHook(() => useDocumentResult(items, "a"));
+  expect(hook.current.error).toBe(error);
+  expect(hook.current.isLoading).toBe(false);
+  expect(hook.current.value).toBeUndefined();
+});
+
+it("returns a synchronous collection listener setup error", async () => {
+  vi.mocked(sdk.query).mockReturnValue(items);
+  vi.mocked(sdk.queryEqual).mockReturnValue(true);
+  const error = new Error("collection setup failed");
+  const remove = registerOnDocsSnapshotMiddleware(() => {
+    throw error;
+  });
+  onTestFinished(remove);
+
+  const hook = await renderHook(() => useCollectionResult(items));
+  expect(hook.current.error).toBe(error);
+  expect(hook.current.isLoading).toBe(false);
+  expect(hook.current.value).toBeUndefined();
 });

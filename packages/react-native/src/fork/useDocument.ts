@@ -1,4 +1,4 @@
-import { getDoc, onDocSnapshot } from "../firestore";
+import { getDoc, onDocSnapshot } from "~/firestore";
 import { useCallback, useEffect, useMemo } from "react";
 import type {
   DocumentData,
@@ -37,20 +37,20 @@ export const useDocument_fork = <T extends DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = onDocSnapshot(
-      ref.current,
-      options?.snapshotListenOptions,
-      setValue,
-      (err: Error) => {
-        if (err instanceof Error) {
-          setError(err);
-        }
-      },
-    );
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return onDocSnapshot(
+        ref.current,
+        options?.snapshotListenOptions,
+        setValue,
+        (err: Error) => {
+          if (err instanceof Error) {
+            setError(err);
+          }
+        },
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(String(err)));
+    }
   }, [ref.current]);
 
   return [value!, loading, error];
