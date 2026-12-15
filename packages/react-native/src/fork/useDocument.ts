@@ -12,6 +12,7 @@ import type {
 } from "~/firestore-types";
 import { snapshotExists } from "~/utils";
 import {
+  isRefEqual,
   useIsFirestoreRefEqual,
   useIsMounted,
   useLoadingValue,
@@ -65,6 +66,8 @@ export const useDocument_fork = <T extends DocumentData>(
     };
   }, [ref.current]);
 
+  /** The comparison ref updates in an effect, one render after the prop. */
+  if (!isRefEqual(docRef, ref.current)) return [undefined, true, undefined];
   return [value!, loading, error];
 };
 
@@ -121,6 +124,9 @@ export function useDocumentOnce_fork<T extends DocumentData>(
     });
   }, [ref.current]);
 
+  if (!isRefEqual(docRef, ref.current)) {
+    return [undefined, true, undefined, reloadData];
+  }
   return [value!, loading, error, reloadData];
 }
 
