@@ -23,6 +23,7 @@ import type {
 } from "~/firestore-types";
 import type { ReadStartEvent } from "./events";
 import { emit, hasListeners, nextOperationId } from "./registry";
+import type { TargetSnapshot } from "./target-snapshot";
 
 type ReadSource = ReadStartEvent["source"];
 
@@ -34,6 +35,17 @@ type Operation = {
 
 function startOperation(target: Operation["target"], path: string): Operation {
   return { id: nextOperationId(), target, path };
+}
+
+/**
+ * The type system cannot relate an operation's target to its snapshot. The
+ * exported functions below pair them.
+ */
+function withSnapshot(
+  operation: Operation,
+  snapshot: DocumentSnapshot | QuerySnapshot,
+) {
+  return { ...operation, snapshot } as Operation & TargetSnapshot;
 }
 
 /**
@@ -58,9 +70,8 @@ function listen<S extends DocumentSnapshot | QuerySnapshot>(
         if (hasListeners()) {
           const { fromCache, hasPendingWrites } = snapshot.metadata;
           emit({
-            ...operation,
+            ...withSnapshot(operation, snapshot),
             type: "listen-snapshot",
-            snapshot,
             fromCache,
             hasPendingWrites,
           });
@@ -140,10 +151,9 @@ async function read<S extends DocumentSnapshot | QuerySnapshot>(
 
   if (hasListeners()) {
     emit({
-      ...operation,
+      ...withSnapshot(operation, snapshot),
       type: "read-success",
       operation: "get",
-      snapshot,
       fromCache: snapshot.metadata.fromCache,
     });
   }

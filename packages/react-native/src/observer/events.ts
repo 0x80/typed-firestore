@@ -1,5 +1,5 @@
 import type { SetOptions } from "@react-native-firebase/firestore";
-import type { DocumentSnapshot, QuerySnapshot } from "~/firestore-types";
+import type { TargetSnapshot } from "./target-snapshot";
 
 type EventBase = {
   /** Shared by all events of one subscription, read or write. */
@@ -16,12 +16,12 @@ type EventBase = {
 
 export type ListenStartEvent = EventBase & { type: "listen-start" };
 
-export type ListenSnapshotEvent = EventBase & {
-  type: "listen-snapshot";
-  snapshot: DocumentSnapshot | QuerySnapshot;
-  fromCache: boolean;
-  hasPendingWrites: boolean;
-};
+export type ListenSnapshotEvent = EventBase &
+  TargetSnapshot & {
+    type: "listen-snapshot";
+    fromCache: boolean;
+    hasPendingWrites: boolean;
+  };
 
 export type ListenErrorEvent = EventBase & {
   type: "listen-error";
@@ -38,12 +38,11 @@ export type ReadStartEvent = EventBase & {
 
 export type ReadSuccessEvent = EventBase &
   (
-    | {
+    | (TargetSnapshot & {
         type: "read-success";
         operation: "get";
-        snapshot: DocumentSnapshot | QuerySnapshot;
         fromCache: boolean;
-      }
+      })
     | { type: "read-success"; operation: "count"; count: number }
   );
 

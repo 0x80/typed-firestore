@@ -14,7 +14,15 @@ import {
   type Query,
   type QuerySnapshot,
 } from "firebase/firestore";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
 import type { FirestoreEvent } from "../observer";
 import {
   listenToCollection,
@@ -315,6 +323,17 @@ describe("writeDocument", () => {
       "write-error",
     ]);
   });
+});
+
+it("narrows the snapshot type by target", () => {
+  type SnapshotEvent = Extract<FirestoreEvent, { snapshot: unknown }>;
+
+  expectTypeOf<
+    Extract<SnapshotEvent, { target: "document" }>["snapshot"]
+  >().toEqualTypeOf<DocumentSnapshot>();
+  expectTypeOf<
+    Extract<SnapshotEvent, { target: "collection" }>["snapshot"]
+  >().toEqualTypeOf<QuerySnapshot>();
 });
 
 describe("with no listener registered", () => {

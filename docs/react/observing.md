@@ -80,6 +80,8 @@ A one-time read that resolves after its component unmounted still emits
 ## Logging Example
 
 `FirestoreEvent` is a union on `type`, so a `switch` gives you the extra fields.
+Check `target` as well to get the type of `snapshot`, which is a document
+snapshot or a query snapshot.
 
 ```ts
 import { observeFirestore, type FirestoreEvent } from "@typed-firestore/react";
