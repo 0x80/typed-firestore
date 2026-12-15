@@ -25,7 +25,7 @@ export function useCollection<T extends DocumentData>(
    * We do not need the loading state really. If there is no data, and there is
    * no error, it means data is still loading.
    */
-  const [snapshot, , error] = useCollection_fork(_query);
+  const [snapshot, , error] = useCollection_fork(_query, collectionRef.path);
 
   if (error) {
     throw new Error(
@@ -57,7 +57,10 @@ export function useCollectionOnce<T extends DocumentData>(
    * We do not need the loading state really. If there is no data, and there is
    * no error, it means data is still loading.
    */
-  const [snapshot, , error] = useCollectionOnce_fork(_query);
+  const [snapshot, , error] = useCollectionOnce_fork(
+    _query,
+    collectionRef.path,
+  );
 
   if (error) {
     throw new Error(
