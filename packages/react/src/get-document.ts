@@ -1,6 +1,5 @@
 import {
   doc,
-  getDoc,
   type CollectionReference,
   type DocumentData,
   type Transaction,
@@ -10,12 +9,13 @@ import {
   makeMutableDocument,
   makeMutableDocumentTx,
 } from "./make-mutable-document";
+import { readDocument } from "./observer/operations";
 
 export async function getDocument<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   invariant(
     snapshot.exists(),
@@ -29,7 +29,7 @@ export async function getDocumentMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   if (!snapshot.exists()) return;
 
@@ -40,7 +40,7 @@ export async function getDocumentData<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const docSnap = await getDoc(doc(collectionRef, documentId));
+  const docSnap = await readDocument(doc(collectionRef, documentId));
 
   invariant(
     docSnap.exists(),
@@ -54,7 +54,7 @@ export async function getDocumentDataMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId: string,
 ) {
-  const snapshot = await getDoc(doc(collectionRef, documentId));
+  const snapshot = await readDocument(doc(collectionRef, documentId));
 
   if (!snapshot.exists()) return;
 
