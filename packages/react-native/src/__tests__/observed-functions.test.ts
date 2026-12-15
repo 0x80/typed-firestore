@@ -49,6 +49,10 @@ beforeEach(() => {
 
 afterEach(() => removeListener());
 
+function named<F extends (...args: never[]) => unknown>(...functions: F[]) {
+  return functions.map((item) => [item.name, item] as const);
+}
+
 function expectRead(target: "document" | "collection", path: string) {
   expect(events).toMatchObject([
     { type: "read-start", operation: "get", target, path },
@@ -56,20 +60,19 @@ function expectRead(target: "document" | "collection", path: string) {
   ]);
 }
 
-it.each([getDocument, getDocumentMaybe, getDocumentData, getDocumentDataMaybe])(
-  "$name reports a document read",
-  async (get) => {
-    vi.mocked(getDoc).mockResolvedValue(snapshot);
+it.each(
+  named(getDocument, getDocumentMaybe, getDocumentData, getDocumentDataMaybe),
+)("%s reports a document read", async (_name, get) => {
+  vi.mocked(getDoc).mockResolvedValue(snapshot);
 
-    expect(await get(items, "a")).toBeDefined();
+  expect(await get(items, "a")).toBeDefined();
 
-    expectRead("document", "mock/a");
-  },
-);
+  expectRead("document", "mock/a");
+});
 
-it.each([getSpecificDocument, getSpecificDocumentData])(
-  "$name reports a document read",
-  async (get) => {
+it.each(named(getSpecificDocument, getSpecificDocumentData))(
+  "%s reports a document read",
+  async (_name, get) => {
     vi.mocked(getDoc).mockResolvedValue(snapshot);
 
     expect(await get(ref)).toBeDefined();
@@ -78,9 +81,9 @@ it.each([getSpecificDocument, getSpecificDocumentData])(
   },
 );
 
-it.each([getDocuments, getDocumentsData])(
-  "$name reports a collection read",
-  async (get) => {
+it.each(named(getDocuments, getDocumentsData))(
+  "%s reports a collection read",
+  async (_name, get) => {
     vi.mocked(query).mockReturnValue({} as Query);
     vi.mocked(getDocs).mockResolvedValue({
       metadata,
