@@ -7,6 +7,7 @@ import type {
 } from "~/firestore-types";
 import { listenToCollection, readCollection } from "~/observer/operations";
 import {
+  isEqualQuery,
   useIsFirestoreQueryEqual,
   useIsMounted,
   useLoadingValue,
@@ -55,6 +56,8 @@ export function useCollection_fork<T extends DocumentData>(
     }
   }, [ref.current]);
 
+  /** The comparison ref updates in an effect, one render after the prop. */
+  if (!isEqualQuery(query, ref.current)) return [undefined, true, undefined];
   return [value!, loading, error];
 }
 
@@ -100,6 +103,9 @@ export function useCollectionOnce_fork<T extends DocumentData>(
     loadData(ref.current, collectionPath, options).catch(setError);
   }, [ref.current]);
 
+  if (!isEqualQuery(query, ref.current)) {
+    return [undefined, true, undefined, reloadData];
+  }
   return [value!, loading, error, reloadData];
 }
 
