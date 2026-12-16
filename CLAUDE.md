@@ -47,10 +47,12 @@ environments. Each package is published independently to NPM under the
 
 ### Keeping the Client Packages in Sync
 
-`packages/react` and `packages/react-native` offer the same API on different
-SDKs, but share no code. Make every change to the public API or to its behavior
-in both packages, in the same pull request, including the tests and the pages
-under `docs/react` and `docs/react-native`.
+`packages/react` and `packages/react-native` should offer the same API on
+different SDKs, but share no code. Make every change to the public API or to its
+behavior in both packages, in the same pull request, including the tests and the
+pages under `docs/react` and `docs/react-native`. React Native already has
+hooks that React lacks, such as the `*Result` hooks. That gap is not a precedent
+for new ones.
 
 Let them differ only where the SDKs or platforms do, or where the user asks for
 it, and give the reason in the pull request description.
