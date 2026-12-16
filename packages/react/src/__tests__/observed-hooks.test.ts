@@ -117,3 +117,19 @@ it("a once collection hook reports the collection path", async () => {
     { type: "read-success", target: "collection", path: "items" },
   ]);
 });
+
+it("a collection hook keeps the SDK message and the original error", async () => {
+  const failure = Object.assign(new Error("invalid query"), {
+    code: "invalid-argument",
+  });
+  vi.mocked(onSnapshot).mockImplementationOnce(() => {
+    throw failure;
+  });
+
+  const rendering = renderHook(() => useCollection(items));
+
+  await expect(rendering).rejects.toThrow(
+    "Failed to execute query on items: invalid query",
+  );
+  await expect(rendering).rejects.toHaveProperty("cause", failure);
+});

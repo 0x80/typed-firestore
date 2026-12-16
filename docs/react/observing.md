@@ -64,10 +64,12 @@ Pass `undefined` for the default listener options. Both read functions accept
 `read-error` with the same operation and source as `read-start`, then rejects.
 
 If the SDK throws during subscription setup, the listener functions emit
-`listen-error` and rethrow. The hooks throw during render, as they do for any
-other Firestore error. A document hook throws the original error. A collection
-hook throws a new error with the collection path and the error code, so read the
-original from the `listen-error` event.
+`listen-error` and rethrow. No `listen-end` follows, because the subscription
+never started. A subscription that fails later still emits `listen-end` when it
+stops. The hooks throw during render, as they do for any other Firestore error.
+A document hook throws the original error. A collection hook throws a new error
+with the collection path and the SDK's message, and keeps the original as its
+`cause`.
 
 ## Event Fields
 
@@ -92,7 +94,7 @@ Two hooks on the same document have the same `path` and different ids.
 | `listen-error`    | The subscription fails | `error`                                                                          |
 | `listen-end`      | A subscription ends    |                                                                                  |
 | `read-start`      | A one-time read begins | `operation`, `source`                                                            |
-| `read-success`    | The read resolves      | `operation`, `snapshot`, `fromCache`                                             |
+| `read-success`    | The read resolves      | `operation`, `source`, `snapshot`, `fromCache`                                   |
 | `read-error`      | The read rejects       | `operation`, `source`, `error`                                                   |
 | `write-start`     | A write is called      | `operation`, `data` for a set or update, `options` for a set called with options |
 | `write-success`   | The write resolves     |                                                                                  |

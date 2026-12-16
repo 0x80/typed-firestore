@@ -67,8 +67,10 @@ Pass `undefined` for the default listener options. Both read functions accept
 `read-error` with the same operation and source as `read-start`, then rejects.
 
 If the SDK throws during subscription setup, the listener functions emit
-`listen-error` and rethrow. The document and collection result hooks return
-that error in their `error` field.
+`listen-error` and rethrow. No `listen-end` follows, because the subscription
+never started. A subscription that fails later still emits `listen-end` when it
+stops. The document and collection result hooks return that error in their
+`error` field.
 
 ## Event Fields
 
@@ -86,18 +88,18 @@ Two hooks on the same document have the same `path` and different ids.
 
 ## Event Types
 
-| Type              | When                            | Extra fields                                                                     |
-| ----------------- | ------------------------------- | -------------------------------------------------------------------------------- |
-| `listen-start`    | A subscription starts           |                                                                                  |
-| `listen-snapshot` | A snapshot arrives              | `snapshot`, `fromCache`, `hasPendingWrites`                                      |
-| `listen-error`    | The subscription fails          | `error`                                                                          |
-| `listen-end`      | A subscription ends             |                                                                                  |
-| `read-start`      | A one-time read or count begins | `operation`, `source`                                                            |
-| `read-success`    | The read or count resolves      | `operation`, then `snapshot` and `fromCache` for a get, or `count` for a count   |
-| `read-error`      | The read or count rejects       | `operation`, `source`, `error`                                                   |
-| `write-start`     | A write is called               | `operation`, `data` for a set or update, `options` for a set called with options |
-| `write-success`   | The write resolves              |                                                                                  |
-| `write-error`     | The write fails                 | `error`                                                                          |
+| Type              | When                            | Extra fields                                                                             |
+| ----------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `listen-start`    | A subscription starts           |                                                                                          |
+| `listen-snapshot` | A snapshot arrives              | `snapshot`, `fromCache`, `hasPendingWrites`                                              |
+| `listen-error`    | The subscription fails          | `error`                                                                                  |
+| `listen-end`      | A subscription ends             |                                                                                          |
+| `read-start`      | A one-time read or count begins | `operation`, `source`                                                                    |
+| `read-success`    | The read or count resolves      | `operation`, `source`, then `snapshot` and `fromCache` for a get, or `count` for a count |
+| `read-error`      | The read or count rejects       | `operation`, `source`, `error`                                                           |
+| `write-start`     | A write is called               | `operation`, `data` for a set or update, `options` for a set called with options         |
+| `write-success`   | The write resolves              |                                                                                          |
+| `write-error`     | The write fails                 | `error`                                                                                  |
 
 The `operation` of a read is `"get"` or `"count"`. The `operation` of a write is
 `"set"`, `"update"` or `"delete"`. `snapshot` is the snapshot object from the SDK.
@@ -186,7 +188,8 @@ write turns into an endless series of writes.
   in with `includeMetadataChanges: true`.
 - A write resolves when the server acknowledges it. While the device is offline
   you see `write-start` and nothing more until the connection returns.
-- Counts use the server and report `"default"` because they have no source option.
+- Counts have no source option. They always read from the server and report
+  `"server"` as their source.
 - The `path` of a collection event does not describe the query constraints. Two
   different queries on one collection have the same path.
 

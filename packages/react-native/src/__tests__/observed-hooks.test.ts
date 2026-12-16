@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   observeFirestore,
+  useCollection,
   useCollectionCountOnceResult,
   useCollectionOnceResult,
   useCollectionResult,
@@ -131,4 +132,20 @@ it("the count hook reports a count read", async () => {
     { type: "read-start", operation: "count", path: "items" },
     { type: "read-success", operation: "count", count: 2, path: "items" },
   ]);
+});
+
+it("a collection hook keeps the SDK message and the original error", async () => {
+  const failure = Object.assign(new Error("invalid query"), {
+    code: "invalid-argument",
+  });
+  vi.mocked(onSnapshot).mockImplementationOnce(() => {
+    throw failure;
+  });
+
+  const rendering = renderHook(() => useCollection(items));
+
+  await expect(rendering).rejects.toThrow(
+    "Failed to execute query on items: invalid query",
+  );
+  await expect(rendering).rejects.toHaveProperty("cause", failure);
 });

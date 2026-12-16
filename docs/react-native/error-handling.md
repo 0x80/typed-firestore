@@ -85,8 +85,9 @@ function Item({ itemId, onClose }: { itemId: string; onClose: () => void }) {
 ```
 
 Check `error` before `value`, because `value` is `undefined` for both a failure
-and a missing document. `error` is the original error from the SDK, including its
-`code`.
+and a missing document. `error` is the original error from the SDK. An error
+from the server carries a `code`, but one the SDK throws while setting up a
+query, such as for an invalid query, may not.
 
 A `Result` hook does not log the error it returns. To report these errors in one
 place, register a listener with

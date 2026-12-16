@@ -83,6 +83,7 @@ export function useCollectionCountOnce<T extends DocumentData>(
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
+      { cause: error },
     );
   }
 

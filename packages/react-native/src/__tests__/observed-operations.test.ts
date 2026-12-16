@@ -247,7 +247,11 @@ describe("readDocument", () => {
       "read-success",
     ]);
     expect(events[0]).toMatchObject({ operation: "get", source: reported });
-    expect(events[1]).toMatchObject({ operation: "get", fromCache: true });
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: reported,
+      fromCache: true,
+    });
     expect(events[1]).toHaveProperty("snapshot", documentSnapshot);
   });
 
@@ -282,7 +286,11 @@ describe("readCollection", () => {
       "read-success",
     ]);
     expect(events[0]).toMatchObject({ operation: "get", source: reported });
-    expect(events[1]).toMatchObject({ operation: "get", fromCache: true });
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: reported,
+      fromCache: true,
+    });
   });
 
   it("reports and rethrows a failure", async () => {
@@ -312,8 +320,12 @@ describe("countCollection", () => {
       "read-start",
       "read-success",
     ]);
-    expect(events[0]).toMatchObject({ operation: "count", source: "default" });
-    expect(events[1]).toMatchObject({ operation: "count", count: 3 });
+    expect(events[0]).toMatchObject({ operation: "count", source: "server" });
+    expect(events[1]).toMatchObject({
+      operation: "count",
+      source: "server",
+      count: 3,
+    });
   });
 
   it("reports and rethrows a failure", async () => {
@@ -324,7 +336,7 @@ describe("countCollection", () => {
     expect(types("collection", "items")).toEqual(["read-start", "read-error"]);
     expect(events[1]).toMatchObject({
       operation: "count",
-      source: "default",
+      source: "server",
       error: failure,
     });
   });

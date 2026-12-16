@@ -244,7 +244,11 @@ describe("readDocument", () => {
       "read-success",
     ]);
     expect(events[0]).toMatchObject({ operation: "get", source: reported });
-    expect(events[1]).toMatchObject({ operation: "get", fromCache: true });
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: reported,
+      fromCache: true,
+    });
     expect(events[1]).toHaveProperty("snapshot", documentSnapshot);
   });
 
@@ -275,7 +279,11 @@ describe("readCollection", () => {
       "read-success",
     ]);
     expect(events[0]).toMatchObject({ operation: "get", source: reported });
-    expect(events[1]).toMatchObject({ operation: "get", fromCache: true });
+    expect(events[1]).toMatchObject({
+      operation: "get",
+      source: reported,
+      fromCache: true,
+    });
   });
 
   it("reports and rethrows a failure", async () => {

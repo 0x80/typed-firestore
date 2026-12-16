@@ -30,15 +30,20 @@ export type ListenErrorEvent = EventBase & {
 
 export type ListenEndEvent = EventBase & { type: "listen-end" };
 
+/** A count has no source option and always reports `"server"`. */
+type ReadSource = "default" | "cache" | "server";
+
 type ReadRequest = EventBase & {
   operation: "get" | "count";
-  source: "default" | "cache" | "server";
+  source: ReadSource;
 };
 
 export type ReadStartEvent = ReadRequest & { type: "read-start" };
 
-export type ReadSuccessEvent = EventBase &
-  (
+export type ReadSuccessEvent = EventBase & {
+  type: "read-success";
+  source: ReadSource;
+} & (
     | (TargetSnapshot & {
         type: "read-success";
         operation: "get";

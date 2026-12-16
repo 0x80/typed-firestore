@@ -154,6 +154,7 @@ async function read<S extends DocumentSnapshot | QuerySnapshot>(
       ...withSnapshot(operation, snapshot),
       type: "read-success",
       operation: "get",
+      source,
       fromCache: snapshot.metadata.fromCache,
     });
   }
@@ -204,7 +205,7 @@ export async function countCollection<T extends DocumentData>(
     ...operation,
     type: "read-start",
     operation: "count",
-    source: "default",
+    source: "server",
   });
 
   let count: number;
@@ -216,13 +217,19 @@ export async function countCollection<T extends DocumentData>(
       ...operation,
       type: "read-error",
       operation: "count",
-      source: "default",
+      source: "server",
       error,
     });
     throw error;
   }
 
-  emit({ ...operation, type: "read-success", operation: "count", count });
+  emit({
+    ...operation,
+    type: "read-success",
+    operation: "count",
+    source: "server",
+    count,
+  });
   return count;
 }
 

@@ -151,6 +151,7 @@ async function read<S extends DocumentSnapshot | QuerySnapshot>(
       ...withSnapshot(operation, snapshot),
       type: "read-success",
       operation: "get",
+      source,
       fromCache: snapshot.metadata.fromCache,
     });
   }
