@@ -41,7 +41,8 @@ typed abstractions that work with Firebase's web SDK (`firebase/firestore`).
 - `updateDocument`, `updateSpecificDocument` - Partially update documents
 - `deleteDocument`, `deleteSpecificDocument` - Delete documents
 - `makeDocument`, `makeMutableDocument` - Factory functions
-- `observeFirestore` - Reports every listener, read and write the package makes
+- `observeFirestore` - Reports every listener, read and write the package makes,
+  except those in transactions
 - `listenToDocument`, `listenToCollection`, `readDocument`, `readCollection` -
   The observed SDK calls the hooks use, for reads outside hooks
 
