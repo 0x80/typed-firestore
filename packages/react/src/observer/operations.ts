@@ -142,7 +142,7 @@ async function read<S extends DocumentSnapshot | QuerySnapshot>(
   try {
     snapshot = await get();
   } catch (error) {
-    emit({ ...operation, type: "read-error", error });
+    emit({ ...operation, type: "read-error", operation: "get", source, error });
     throw error;
   }
 

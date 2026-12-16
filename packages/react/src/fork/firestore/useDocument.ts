@@ -39,16 +39,16 @@ export const useDocument_fork = <T extends DocumentData = DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = listenToDocument(
-      ref.current,
-      options?.snapshotListenOptions,
-      setValue,
-      setError,
-    );
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return listenToDocument(
+        ref.current,
+        options?.snapshotListenOptions,
+        setValue,
+        setError,
+      );
+    } catch (err) {
+      setError(err as FirestoreError);
+    }
   }, [ref.current]);
 
   return [value!, loading, error];

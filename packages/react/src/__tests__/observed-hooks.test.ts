@@ -20,6 +20,7 @@ import {
   useSpecificDocument,
   type FirestoreEvent,
 } from "../index";
+import { useCollection_fork, useDocument_fork } from "~/fork/firestore";
 import { renderHook } from "./render-hook";
 
 type Item = { price: number };
@@ -62,6 +63,27 @@ it("a collection hook reports the collection path", async () => {
     { type: "listen-start", target: "collection", path: "items" },
   ]);
 });
+
+it.each(["document", "collection"] as const)(
+  "returns a synchronous %s subscription failure and reports it once",
+  async (target) => {
+    const failure = new Error("invalid subscription");
+    vi.mocked(onSnapshot).mockImplementationOnce(() => {
+      throw failure;
+    });
+    const useResult: () => unknown[] =
+      target === "document"
+        ? () => useDocument_fork(ref).slice(0, 3)
+        : () => useCollection_fork(items, items.path).slice(0, 3);
+
+    const hook = await renderHook(useResult);
+
+    expect(hook.current).toEqual([undefined, false, failure]);
+    await hook.unmount();
+    expect(types()).toEqual(["listen-start", "listen-error"]);
+    expect(events[1]).toMatchObject({ target, error: failure });
+  },
+);
 
 it("a once read that resolves after unmount still reports success", async () => {
   let resolve!: (snapshot: DocumentSnapshot) => void;
