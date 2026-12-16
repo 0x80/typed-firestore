@@ -113,7 +113,7 @@ knows that `user.data` is available when `isLoading` is false.
 | `useSpecificDocumentDataOnce`  | Use only the data part of a document once and do not subscribe for changes |
 | `useCollection`                | Query a collection and subscribe for changes                               |
 | `useCollectionOnce`            | Query a collection once and do not subscribe for changes                   |
-| `useCollectionMaybe`           | Same as `useCollection`, prefer that one                                   |
+| `useCollectionMaybe`           | Deprecated, use `useCollection`                                            |
 | `useCollectionCountOnce`       | Query the number of documents                                              |
 
 ### Functions

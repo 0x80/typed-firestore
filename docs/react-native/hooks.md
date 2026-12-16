@@ -58,7 +58,7 @@ import type {
 | `useSpecificDocumentDataOnce`  | Use only the data part of a document by ref once                           |
 | `useCollection`                | Query a collection and subscribe for changes                               |
 | `useCollectionOnce`            | Query a collection once                                                    |
-| `useCollectionMaybe`           | Same as `useCollection`, prefer that one                                   |
+| `useCollectionMaybe`           | Deprecated, use `useCollection`                                            |
 | `useCollectionCountOnce`       | Query the number of documents                                              |
 
 These hooks throw Firestore errors during render. See

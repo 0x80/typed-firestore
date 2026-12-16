@@ -93,6 +93,10 @@ export function useCollectionOnce<T extends DocumentData>(
   return docs ? [docs, false] : [undefined, true];
 }
 
+/**
+ * @deprecated Use `useCollection`, which does the same, or
+ * `useCollectionResult` to handle errors in the component.
+ */
 export function useCollectionMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
