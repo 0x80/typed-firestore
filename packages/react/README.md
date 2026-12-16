@@ -88,9 +88,8 @@ data to satisfy the type constraints. Everything flows from the collection refs.
 Re-using collection refs also avoids having to remember the names and write them
 correctly.
 
-Also, because errors are being thrown instead of returned, the Typescript
-compiler is assured that if `isLoading` becomes false, the `user.data` property
-should be available (because otherwise an error would have been thrown).
+Also, because errors are thrown instead of returned, the Typescript compiler
+knows that `user.data` is available when `isLoading` is false.
 
 ## API
 
@@ -214,25 +213,27 @@ optimize for the happy-path.
 The most common errors are:
 
 1. An index is required but has not been created yet.
-2. The document does not exist.
-3. You do not have permission to read the document.
+2. You do not have permission to read the document.
 
-I think all of these are likely to be caught during development and testing and
-should not occur in production code.
+I think both are likely to be caught during development and testing and should
+rarely occur in production code.
 
-In some cases it is expected that the document might not exist, so for those
-situations we have the `*Maybe` variants like `useDocumentMaybe()`. These
-functions do not throw, and simply return undefined if the document does not
-exist.
+A missing document is not an error. `useDocument()` stays in the loading state
+until the document exists. If your component has to show that a document does not
+exist, use a `*Maybe` variant like `useDocumentMaybe()`. It finishes loading and
+returns undefined. It still throws if the read fails.
 
 This approach also has a nice benefit, because now the loading state is directly
 tied to the data availability. If you wait for the loading state from
-`useDocument()` to become true, the Typescript compiler is also guaranteed that
+`useDocument()` to become false, the Typescript compiler is also guaranteed that
 the data exists.
 
 In that sense, you do not even need the loading state at all. It would be
 sufficient to simply wait for the data to become defined, but for code
 readability I would still recommend using the loading state variable.
+
+See [Error Handling](https://typed-firestore.codecompose.dev/react/error-handling)
+for examples.
 
 ## Observing Firestore Activity
 

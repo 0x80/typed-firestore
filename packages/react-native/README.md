@@ -90,9 +90,8 @@ data to satisfy the type constraints. Everything flows from the collection refs.
 Re-using collection refs also avoids having to remember the names and write them
 correctly.
 
-Also, because errors are being thrown instead of returned, the Typescript
-compiler is assured that if `isLoading` becomes false, the `user.data` property
-should be available (because otherwise an error would have been thrown).
+Also, because errors are thrown instead of returned, the Typescript compiler
+knows that `user.data` is available when `isLoading` is false.
 
 ## API
 
@@ -114,7 +113,7 @@ should be available (because otherwise an error would have been thrown).
 | `useSpecificDocumentDataOnce`  | Use only the data part of a document once and do not subscribe for changes |
 | `useCollection`                | Query a collection and subscribe for changes                               |
 | `useCollectionOnce`            | Query a collection once and do not subscribe for changes                   |
-| `useCollectionMaybe`           | Query a collection and subscribe for changes, but never throw              |
+| `useCollectionMaybe`           | Same as `useCollection`, prefer that one                                   |
 | `useCollectionCountOnce`       | Query the number of documents                                              |
 
 ### Functions
@@ -252,25 +251,31 @@ optimize for the happy-path.
 The most common errors are:
 
 1. An index is required but has not been created yet.
-2. The document does not exist.
-3. You do not have permission to read the document.
+2. You do not have permission to read the document.
 
-I think all of these are likely to be caught during development and testing and
-should not occur in production code.
+I think both are likely to be caught during development and testing and should
+rarely occur in production code.
 
-In some cases it is expected that the document might not exist, so for those
-situations we have the `*Maybe` variants like `useDocumentMaybe()`. These
-functions do not throw, and simply return undefined if the document does not
-exist.
+A missing document is not an error. `useDocument()` stays in the loading state
+until the document exists. If your component has to show that a document does not
+exist, use a `*Maybe` variant like `useDocumentMaybe()`. It finishes loading and
+returns undefined. It still throws if the read fails.
+
+If a component has to handle a failed read itself, use a `*Result` variant like
+`useDocumentResult()`. It returns `{ value, isLoading, error }` and does not
+throw.
 
 This approach also has a nice benefit, because now the loading state is directly
 tied to the data availability. If you wait for the loading state from
-`useDocument()` to become true, the Typescript compiler is also guaranteed that
+`useDocument()` to become false, the Typescript compiler is also guaranteed that
 the data exists.
 
 In that sense, you do not even need the loading state at all. It would be
 sufficient to simply wait for the data to become defined, but for code
 readability I would still recommend using the loading state variable.
+
+See [Error Handling](https://typed-firestore.codecompose.dev/react-native/error-handling)
+for examples.
 
 ## Observing Firestore Activity
 
@@ -323,22 +328,3 @@ declare global {
   type FsTimestamp = Timestamp;
 }
 ```
-
-### Handling read failures in a component
-
-Use the result hooks to handle Firestore errors without throwing during render.
-They return `{ value, isLoading, error }`. Check the error before treating an
-absent value as a missing document. The original error retains its SDK code.
-
-```ts
-const { value, isLoading, error } = useDocumentResult(items, id);
-if (error) return showError(error.message);
-if (isLoading) return showSpinner();
-return value ? showItem(value.data) : showMissing();
-```
-
-Use `useDocumentOnceResult` for a single fetch. For a document reference use
-`useSpecificDocumentResult` or `useSpecificDocumentOnceResult`. Collections
-support `useCollectionResult`, `useCollectionOnceResult` and
-`useCollectionCountOnceResult` with the same constraints as their tuple APIs.
-The existing tuple hooks still throw on Firestore errors.
