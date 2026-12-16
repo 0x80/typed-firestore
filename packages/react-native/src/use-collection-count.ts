@@ -4,7 +4,7 @@ import {
   isEqualQuery,
   useLoadingValue,
   useIsFirestoreQueryEqual,
-  useIsMounted,
+  useLatestRead,
 } from "./fork/helpers";
 import { countCollection } from "./observer/operations";
 import { query as firestoreQuery } from "./typed-modular";
@@ -25,9 +25,9 @@ function useCollectionCount<T extends DocumentData>(
     number | undefined,
     FirestoreError
   >();
-  const isMounted = useIsMounted();
   const ref = useIsFirestoreQueryEqual<Query<T>>(collectionQuery, reset);
 
+  const beginRead = useLatestRead(ref);
   const loadData = useCallback(
     async (q: Query<T> | undefined, path: string) => {
       if (!q) {
@@ -35,18 +35,19 @@ function useCollectionCount<T extends DocumentData>(
         return;
       }
 
+      const isCurrent = beginRead();
       try {
         const count = await countCollection(q, path);
-        if (isMounted.current) {
+        if (isCurrent()) {
           setValue(count);
         }
       } catch (err) {
-        if (isMounted.current) {
+        if (isCurrent()) {
           setError(err as FirestoreError);
         }
       }
     },
-    [],
+    [beginRead, setValue, setError],
   );
 
   const reloadData = useCallback(

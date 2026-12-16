@@ -10,7 +10,7 @@ import { listenToDocument, readDocument } from "~/observer/operations";
 import {
   isRefEqual,
   useIsFirestoreRefEqual,
-  useIsMounted,
+  useLatestRead,
   useLoadingValue,
 } from "./helpers";
 import type {
@@ -65,9 +65,9 @@ export function useDocumentOnce_fork<T extends DocumentData = DocumentData>(
     DocumentSnapshot<T>,
     FirestoreError
   >();
-  const isMounted = useIsMounted();
   const ref = useIsFirestoreRefEqual<DocumentReference<T>>(docRef, reset);
 
+  const beginRead = useLatestRead(ref);
   const loadData = useCallback(
     async (reference?: DocumentReference<T> | null, options?: OnceOptions) => {
       if (!reference) {
@@ -75,21 +75,22 @@ export function useDocumentOnce_fork<T extends DocumentData = DocumentData>(
         return;
       }
 
+      const isCurrent = beginRead();
       try {
         const result = await readDocument(
           reference,
           options?.getOptions?.source,
         );
-        if (isMounted.current) {
+        if (isCurrent()) {
           setValue(result);
         }
       } catch (error) {
-        if (isMounted.current) {
+        if (isCurrent()) {
           setError(error as FirestoreError);
         }
       }
     },
-    [],
+    [beginRead, setValue, setError],
   );
 
   const reloadData = useCallback(

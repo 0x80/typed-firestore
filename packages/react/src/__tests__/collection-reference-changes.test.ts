@@ -38,6 +38,29 @@ it("live: first render after a query change hides the previous error", async () 
   expect(renders[0]).toEqual([undefined, true, undefined]);
 });
 
+it.each(["success", "error"])(
+  "ignores a late collection %s while the next query is loading",
+  async (outcome) => {
+    const first = Promise.withResolvers<{ docs: unknown[] }>();
+    const second = Promise.withResolvers<{ docs: unknown[] }>();
+    vi.mocked(getDocs)
+      .mockReturnValueOnce(first.promise as never)
+      .mockReturnValueOnce(second.promise as never);
+    let q = a;
+    const hook = await renderHook(() => useCollectionOnce_fork(q, "items"));
+    q = b;
+    await hook.rerender();
+    await act(async () => {
+      if (outcome === "error") first.reject(new Error("denied"));
+      else first.resolve({ docs: [] });
+    });
+    expect(hook.current.slice(0, 3)).toEqual([undefined, true, undefined]);
+    const current = { docs: [] };
+    await act(async () => second.resolve(current));
+    expect(hook.current[0]).toBe(current);
+  },
+);
+
 it("once: first render after a query change hides the previous snapshot", async () => {
   const snapshot = { docs: [] };
   vi.mocked(getDocs).mockResolvedValueOnce(snapshot as never);
