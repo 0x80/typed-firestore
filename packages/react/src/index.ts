@@ -8,3 +8,9 @@ export * from "./types";
 export * from "./use-collection";
 export * from "./use-document";
 export * from "./write-document";
+export {
+  useCollectionQueries,
+  type CollectionQuery,
+  type CollectionQueryResult,
+} from "~/use-collection-queries";
+export * from "~/use-paginated-collection";

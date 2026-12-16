@@ -14,3 +14,9 @@ export * from "./use-specific-document";
 export * from "./utils";
 export * from "./write-document";
 export { doc, query } from "./typed-modular";
+export {
+  useCollectionQueries,
+  type CollectionQuery,
+  type CollectionQueryResult,
+} from "~/use-collection-queries";
+export * from "~/use-paginated-collection";
