@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useEffect } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   type DocumentReference,
@@ -76,3 +76,39 @@ it("keeps the snapshot when Firebase considers a new reference equivalent", asyn
   expect(hook.current[0]).toBe(snapshot);
   expect(hook.current[1]).toBe(false);
 });
+
+it.each(["snapshot", "error"])(
+  "ignores a late %s while switching documents",
+  async (event) => {
+    const unsubscribe = vi.fn();
+    vi.mocked(onSnapshot).mockReturnValue(unsubscribe);
+    let target = a;
+    const hook = await renderHook(() => {
+      const result = useDocument_fork(target);
+      useEffect(() => {
+        if (target !== b) return;
+        /** The comparison effect reset the result, but A is still subscribed. */
+        expect(unsubscribe).not.toHaveBeenCalled();
+        const listener = vi.mocked(onSnapshot).mock.lastCall!;
+        if (event === "snapshot") {
+          (listener.at(-2) as (value: unknown) => void)({ ref: a });
+        } else {
+          (listener.at(-1) as (error: Error) => void)(new Error("denied"));
+        }
+      }, [target]);
+      return result;
+    });
+
+    target = b;
+    await hook.rerender();
+    expect(hook.current).toEqual([undefined, true, undefined]);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+
+    const snapshot = { ref: b };
+    const next = vi.mocked(onSnapshot).mock.lastCall!.at(-2) as (
+      value: unknown,
+    ) => void;
+    await act(async () => next(snapshot));
+    expect(hook.current).toEqual([snapshot, false, undefined]);
+  },
+);

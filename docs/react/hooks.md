@@ -7,6 +7,10 @@ description: "Typed React hooks for subscribing to Firestore documents and colle
 Typed hooks for subscribing to Firestore documents and collections in React
 applications.
 
+When a live hook switches documents or queries, it ignores snapshots and
+errors from the previous listener. An equivalent reference or query keeps
+the existing subscription.
+
 ## useDocument
 
 ```ts

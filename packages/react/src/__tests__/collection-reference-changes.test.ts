@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useEffect } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { getDocs, onSnapshot, queryEqual } from "firebase/firestore";
 import { useCollection_fork, useCollectionOnce_fork } from "../fork/firestore";
@@ -70,3 +70,39 @@ it("once: keeps the snapshot for an equivalent query", async () => {
   expect(hook.current[0]).toBe(snapshot);
   expect(hook.current[1]).toBe(false);
 });
+
+it.each(["snapshot", "error"])(
+  "ignores a late %s while switching queries",
+  async (event) => {
+    const unsubscribe = vi.fn();
+    vi.mocked(onSnapshot).mockReturnValue(unsubscribe);
+    let target = a;
+    const hook = await renderHook(() => {
+      const result = useCollection_fork(target, "items");
+      useEffect(() => {
+        if (target !== b) return;
+        /** The comparison effect reset the result, but A is still subscribed. */
+        expect(unsubscribe).not.toHaveBeenCalled();
+        const listener = vi.mocked(onSnapshot).mock.lastCall!;
+        if (event === "snapshot") {
+          (listener.at(-2) as (value: unknown) => void)({ query: a, docs: [] });
+        } else {
+          (listener.at(-1) as (error: Error) => void)(new Error("denied"));
+        }
+      }, [target]);
+      return result;
+    });
+
+    target = b;
+    await hook.rerender();
+    expect(hook.current).toEqual([undefined, true, undefined]);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+
+    const snapshot = { query: b, docs: [] };
+    const next = vi.mocked(onSnapshot).mock.lastCall!.at(-2) as (
+      value: unknown,
+    ) => void;
+    await act(async () => next(snapshot));
+    expect(hook.current).toEqual([snapshot, false, undefined]);
+  },
+);
