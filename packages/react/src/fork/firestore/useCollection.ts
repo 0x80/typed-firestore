@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useMemo } from "react";
 import { listenToCollection, readCollection } from "~/observer/operations";
 import {
+  isQueryEqual,
   useIsFirestoreQueryEqual,
   useIsMounted,
   useLoadingValue,
@@ -57,6 +58,8 @@ export function useCollection_fork<T extends DocumentData = DocumentData>(
     }
   }, [ref.current]);
 
+  /** The comparison ref updates in an effect, one render after the prop. */
+  if (!isQueryEqual(query, ref.current)) return [undefined, true, undefined];
   return [value!, loading, error];
 }
 
@@ -106,6 +109,9 @@ export function useCollectionOnce_fork<T extends DocumentData = DocumentData>(
     loadData(ref.current, collectionPath, options).catch(setError);
   }, [ref.current]);
 
+  if (!isQueryEqual(query, ref.current)) {
+    return [undefined, true, undefined, reloadData];
+  }
   return [value!, loading, error, reloadData];
 }
 

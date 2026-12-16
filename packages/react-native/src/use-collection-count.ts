@@ -1,6 +1,7 @@
 import type { ReadResult } from "./types";
 import { useCallback, useEffect } from "react";
 import {
+  isEqualQuery,
   useLoadingValue,
   useIsFirestoreQueryEqual,
   useIsMounted,
@@ -57,6 +58,10 @@ function useCollectionCount<T extends DocumentData>(
     loadData(ref.current, collectionPath).catch(setError);
   }, [ref.current]);
 
+  /** The comparison ref updates in an effect, one render after the prop. */
+  if (!isEqualQuery(collectionQuery, ref.current)) {
+    return [undefined, true, undefined, reloadData];
+  }
   return [value, loading, error, reloadData];
 }
 
