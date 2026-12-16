@@ -1,5 +1,4 @@
 import {
-  getDoc,
   type DocumentData,
   type DocumentReference,
   type Transaction,
@@ -9,11 +8,12 @@ import {
   makeMutableDocument,
   makeMutableDocumentTx,
 } from "./make-mutable-document";
+import { readDocument } from "./observer/operations";
 
 export async function getSpecificDocument<T extends DocumentData>(
   documentRef: DocumentReference<T>,
 ) {
-  const snapshot = await getDoc(documentRef);
+  const snapshot = await readDocument(documentRef);
 
   invariant(snapshot.exists(), `No document available at ${documentRef.path}`);
 
@@ -23,7 +23,7 @@ export async function getSpecificDocument<T extends DocumentData>(
 export async function getSpecificDocumentData<T extends DocumentData>(
   documentRef: DocumentReference<T>,
 ) {
-  const docSnap = await getDoc(documentRef);
+  const docSnap = await readDocument(documentRef);
 
   invariant(docSnap.exists(), `No document available at ${documentRef.path}`);
 

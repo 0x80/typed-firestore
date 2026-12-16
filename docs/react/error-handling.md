@@ -1,33 +1,38 @@
 ---
-description: "Why the Typed Firestore React hooks throw errors instead of returning them, and how to handle Firestore failures with error boundaries."
+description: "Why the Typed Firestore React hooks throw errors by default, what happens when a document is missing, and how to handle failures with an error boundary."
 ---
 
 # React - Error Handling
 
-The hooks in this library throw errors instead of returning them. This is not
-common practice, but it is a deliberate choice.
+The hooks throw Firestore errors during render instead of returning them. This
+is not common practice, but it is a deliberate choice.
+
+| Hooks                            | Missing document                      | Firestore error |
+| -------------------------------- | ------------------------------------- | --------------- |
+| Default, like `useDocument`      | Stays loading                         | Throws          |
+| `Maybe`, like `useDocumentMaybe` | Finishes loading, returns `undefined` | Throws          |
+
+A query that matches nothing is not an error. `useCollection` returns an empty
+array.
 
 ## Why Throw?
 
-Firestore queries only fail on permission errors or missing indexes — both of
-which are configuration issues that will always surface during development, never
-unexpectedly at runtime. Specifically, the errors you might encounter are:
+A read usually fails for one of two reasons:
 
 1. An index is required but has not been created yet.
-2. The document does not exist.
-3. You do not have permission to read the document.
+2. You do not have permission to read the data.
 
-Since these are all caught during development, you can safely throw and optimize
-for the happy-path.
+You normally find both during development, so most components do not need code
+for them. Put an
+[error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)
+around the parts of your app that should keep working when a read does fail.
 
 ## Loading State Tied to Data
 
-This approach has a nice benefit: the loading state is directly tied to data
-availability. If you wait for the loading state from `useDocument()` to become
-false, the TypeScript compiler is also guaranteed that the data exists (because
-otherwise an error would have been thrown).
+Because errors are thrown, the loading state depends only on whether there is
+data. When `isLoading` is false, TypeScript knows that the document exists.
 
-```ts
+```tsx
 const [user, isLoading] = useDocument(refs.users, userId);
 
 if (isLoading) return <Spinner />;
@@ -36,8 +41,27 @@ if (isLoading) return <Spinner />;
 return <div>{user.data.displayName}</div>;
 ```
 
+This also means that `useDocument` keeps loading while the document does not
+exist. It returns the document as soon as something creates it. The `Once` hooks
+read only one time, so they stay in the loading state.
+
 ## Maybe Variants
 
-In some cases it is expected that the document might not exist. For those
-situations, use the `*Maybe` variants like `useDocumentMaybe()`. These functions
-do not throw, and simply return `undefined` if the document does not exist.
+Use a `Maybe` hook when the document might not exist and your component has to
+show that. It finishes loading and returns `undefined`.
+
+```tsx
+const [user, isLoading] = useDocumentMaybe(refs.users, userId);
+
+if (isLoading) return <Spinner />;
+if (!user) return <div>This user does not exist</div>;
+
+return <div>{user.data.displayName}</div>;
+```
+
+A `Maybe` hook still throws if the read fails.
+
+## Functions
+
+The fetch functions are different. `getDocument` throws when the document does not
+exist, and `getDocumentMaybe` returns `undefined`. Both reject if the read fails.

@@ -1,17 +1,17 @@
-import { getCountFromServer } from "@react-native-firebase/firestore";
 import type {
   CollectionReference,
   DocumentData,
   QueryConstraints,
 } from "./firestore-types";
+import { countCollection } from "./observer/operations";
 import { query } from "./typed-modular";
 
 export async function getCollectionCount<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
 ) {
-  const snapshot = await getCountFromServer(
+  return countCollection(
     query(collectionRef, ...queryConstraints),
+    collectionRef.path,
   );
-  return snapshot.data().count;
 }

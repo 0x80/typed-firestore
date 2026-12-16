@@ -32,7 +32,7 @@ export function useDocument<T extends DocumentData>(
   return document ? [document, false] : [undefined, true];
 }
 
-/** A version of useDocument that doesn't throw when the document doesn't exist. */
+/** A version of useDocument that finishes loading when the document doesn't exist. */
 export function useDocumentMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   documentId?: string,

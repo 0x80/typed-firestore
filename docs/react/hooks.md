@@ -58,3 +58,7 @@ function BookList() {
 | `useSpecificDocumentData` | Use only the data part of a document by ref                                |
 | `useCollection`           | Query a collection and subscribe for changes                               |
 | `useCollectionOnce`       | Query a collection once and do not subscribe for changes                   |
+
+The hooks throw Firestore errors during render. See
+[Error Handling](/react/error-handling) for the reason, and for what happens when
+a document does not exist.

@@ -1,12 +1,11 @@
-import {
-  deleteDoc,
-  updateDoc,
-  type DocumentData,
-  type DocumentSnapshot,
-  type Transaction,
-  type UpdateData,
+import type {
+  DocumentData,
+  DocumentSnapshot,
+  Transaction,
+  UpdateData,
 } from "firebase/firestore";
 import type { FsMutableDocument, FsMutableDocumentTx } from "~/types";
+import { writeDocument } from "./observer/operations";
 
 export function makeMutableDocument<T extends DocumentData>(
   doc: DocumentSnapshot<T>,
@@ -19,10 +18,11 @@ export function makeMutableDocument<T extends DocumentData>(
     id: doc.id,
     data,
     ref: doc.ref,
-    update: (data: UpdateData<T>) => updateDoc(doc.ref, data),
+    update: (data: UpdateData<T>) =>
+      writeDocument(doc.ref, { operation: "update", data }),
     updateWithPartial: (data: Partial<T>) =>
-      updateDoc(doc.ref, data as UpdateData<T>),
-    delete: () => deleteDoc(doc.ref),
+      writeDocument(doc.ref, { operation: "update", data }),
+    delete: () => writeDocument(doc.ref, { operation: "delete" }),
   };
 }
 

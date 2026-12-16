@@ -3,13 +3,10 @@ import {
   type DocumentReference,
   type DocumentSnapshot,
   type FirestoreError,
-  getDoc,
-  getDocFromCache,
-  getDocFromServer,
-  onSnapshot,
   type SnapshotOptions,
 } from "firebase/firestore";
 import { useCallback, useEffect, useMemo } from "react";
+import { listenToDocument, readDocument } from "~/observer/operations";
 import {
   isRefEqual,
   useIsFirestoreRefEqual,
@@ -22,14 +19,13 @@ import type {
   DocumentDataOnceHook,
   DocumentHook,
   DocumentOnceHook,
-  GetOptions,
   InitialValueOptions,
   OnceDataOptions,
   OnceOptions,
   Options,
 } from "./types";
 
-export const useDocument_fork = <T = DocumentData>(
+export const useDocument_fork = <T extends DocumentData = DocumentData>(
   docRef?: DocumentReference<T> | null,
   options?: Options,
 ): DocumentHook<T> => {
@@ -44,18 +40,16 @@ export const useDocument_fork = <T = DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = options?.snapshotListenOptions
-      ? onSnapshot(
-          ref.current,
-          options.snapshotListenOptions,
-          setValue,
-          setError,
-        )
-      : onSnapshot(ref.current, setValue, setError);
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return listenToDocument(
+        ref.current,
+        options?.snapshotListenOptions,
+        setValue,
+        setError,
+      );
+    } catch (err) {
+      setError(err as FirestoreError);
+    }
   }, [ref.current]);
 
   /** The comparison ref updates in an effect, one render after the prop. */
@@ -63,7 +57,7 @@ export const useDocument_fork = <T = DocumentData>(
   return [value!, loading, error];
 };
 
-export function useDocumentOnce_fork<T = DocumentData>(
+export function useDocumentOnce_fork<T extends DocumentData = DocumentData>(
   docRef?: DocumentReference<T> | null,
   options?: OnceOptions,
 ): DocumentOnceHook<T> {
@@ -80,10 +74,12 @@ export function useDocumentOnce_fork<T = DocumentData>(
         setValue(undefined);
         return;
       }
-      const get = getDocFnFromGetOptions(options?.getOptions);
 
       try {
-        const result = await get(reference);
+        const result = await readDocument(
+          reference,
+          options?.getOptions?.source,
+        );
         if (isMounted.current) {
           setValue(result);
         }
@@ -116,7 +112,7 @@ export function useDocumentOnce_fork<T = DocumentData>(
   return [value!, loading, error, reloadData];
 }
 
-export function useDocumentData_fork<T = DocumentData>(
+export function useDocumentData_fork<T extends DocumentData = DocumentData>(
   docRef?: DocumentReference<T> | null,
   options?: DataOptions & InitialValueOptions<T>,
 ): DocumentDataHook<T> {
@@ -131,7 +127,7 @@ export function useDocumentData_fork<T = DocumentData>(
   return [value, loading, error, snapshot];
 }
 
-export function useDocumentDataOnce_fork<T = DocumentData>(
+export function useDocumentDataOnce_fork<T extends DocumentData = DocumentData>(
   docRef?: DocumentReference<T> | null,
   options?: OnceDataOptions & InitialValueOptions<T>,
 ): DocumentDataOnceHook<T> {
@@ -148,20 +144,6 @@ export function useDocumentDataOnce_fork<T = DocumentData>(
 
   return [value, loading, error, snapshot, reloadData];
 }
-
-const getDocFnFromGetOptions = (
-  { source }: GetOptions = { source: "default" },
-) => {
-  switch (source) {
-    default:
-    case "default":
-      return getDoc;
-    case "cache":
-      return getDocFromCache;
-    case "server":
-      return getDocFromServer;
-  }
-};
 
 const getValueFromSnapshot = <T>(
   snapshot: DocumentSnapshot<T> | undefined,

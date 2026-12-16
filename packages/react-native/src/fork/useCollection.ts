@@ -1,12 +1,11 @@
-import {
-  type FirestoreError,
-  getDocs,
-  getDocsFromCache,
-  getDocsFromServer,
-  onSnapshot,
-} from "@react-native-firebase/firestore";
 import { useCallback, useEffect, useMemo } from "react";
-import type { DocumentData, Query, QuerySnapshot } from "~/firestore-types";
+import type {
+  DocumentData,
+  FirestoreError,
+  Query,
+  QuerySnapshot,
+} from "~/firestore-types";
+import { listenToCollection, readCollection } from "~/observer/operations";
 import {
   useIsFirestoreQueryEqual,
   useIsMounted,
@@ -18,14 +17,18 @@ import type {
   CollectionHook,
   CollectionOnceHook,
   DataOptions,
-  GetOptions,
   OnceDataOptions,
   OnceOptions,
   Options,
 } from "./types";
 
+/**
+ * A query does not expose its path, so every hook here takes the collection
+ * path next to it. It is required whenever the query is defined.
+ */
 export function useCollection_fork<T extends DocumentData>(
   query?: Query<T>,
+  collectionPath?: string,
   options?: Options,
 ): CollectionHook<T> {
   const { error, loading, reset, setError, setValue, value } = useLoadingValue<
@@ -39,18 +42,17 @@ export function useCollection_fork<T extends DocumentData>(
       setValue(undefined);
       return;
     }
-    const unsubscribe = options?.snapshotListenOptions
-      ? onSnapshot(
-          ref.current,
-          options.snapshotListenOptions,
-          setValue,
-          setError,
-        )
-      : onSnapshot(ref.current, setValue, setError);
-
-    return () => {
-      unsubscribe();
-    };
+    try {
+      return listenToCollection(
+        ref.current,
+        collectionPath!,
+        options?.snapshotListenOptions,
+        setValue,
+        setError,
+      );
+    } catch (err) {
+      setError(err as FirestoreError);
+    }
   }, [ref.current]);
 
   return [value!, loading, error];
@@ -58,6 +60,7 @@ export function useCollection_fork<T extends DocumentData>(
 
 export function useCollectionOnce_fork<T extends DocumentData>(
   query?: Query<T>,
+  collectionPath?: string,
   options?: OnceOptions,
 ): CollectionOnceHook<T> {
   const { error, loading, reset, setError, setValue, value } = useLoadingValue<
@@ -68,15 +71,14 @@ export function useCollectionOnce_fork<T extends DocumentData>(
   const ref = useIsFirestoreQueryEqual<Query<T>>(query, reset);
 
   const loadData = useCallback(
-    async (q?: Query<T> | null, opts?: Options & OnceOptions) => {
+    async (q?: Query<T> | null, path?: string, opts?: OnceOptions) => {
       if (!q) {
         setValue(undefined);
         return;
       }
-      const get = getDocsFnFromGetOptions(opts?.getOptions);
 
       try {
-        const result = await get(q);
+        const result = await readCollection(q, path!, opts?.getOptions?.source);
         if (isMounted.current) {
           setValue(result);
         }
@@ -90,12 +92,12 @@ export function useCollectionOnce_fork<T extends DocumentData>(
   );
 
   const reloadData = useCallback(
-    () => loadData(ref.current, options),
+    () => loadData(ref.current, collectionPath, options),
     [loadData, ref.current],
   );
 
   useEffect(() => {
-    loadData(ref.current, options).catch(setError);
+    loadData(ref.current, collectionPath, options).catch(setError);
   }, [ref.current]);
 
   return [value!, loading, error, reloadData];
@@ -103,9 +105,14 @@ export function useCollectionOnce_fork<T extends DocumentData>(
 
 export function useCollectionData_fork<T extends DocumentData>(
   query?: Query<T>,
+  collectionPath?: string,
   options?: DataOptions,
 ): CollectionDataHook<T> {
-  const [snapshots, loading, error] = useCollection_fork<T>(query, options);
+  const [snapshots, loading, error] = useCollection_fork<T>(
+    query,
+    collectionPath,
+    options,
+  );
 
   const values = getValuesFromSnapshots<T>(snapshots);
 
@@ -114,10 +121,12 @@ export function useCollectionData_fork<T extends DocumentData>(
 
 export function useCollectionDataOnce_fork<T extends DocumentData>(
   query?: Query<T>,
+  collectionPath?: string,
   options?: OnceDataOptions,
 ): CollectionDataOnceHook<T> {
   const [snapshots, loading, error, reloadData] = useCollectionOnce_fork<T>(
     query,
+    collectionPath,
     options,
   );
 
@@ -130,18 +139,4 @@ const getValuesFromSnapshots = <T extends DocumentData>(
   snapshots: QuerySnapshot<T> | undefined,
 ): T[] | undefined => {
   return useMemo(() => snapshots?.docs.map((doc) => doc.data()), [snapshots]);
-};
-
-const getDocsFnFromGetOptions = (
-  { source }: GetOptions = { source: "default" },
-) => {
-  switch (source) {
-    default:
-    case "default":
-      return getDocs;
-    case "cache":
-      return getDocsFromCache;
-    case "server":
-      return getDocsFromServer;
-  }
 };

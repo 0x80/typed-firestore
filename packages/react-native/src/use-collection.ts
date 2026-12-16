@@ -42,7 +42,10 @@ export function useCollectionResult<T extends DocumentData>(
   ...constraints: QueryConstraints
 ) {
   return useCollectionValue(
-    useCollection_fork(collectionQuery(collection, constraints)),
+    useCollection_fork(
+      collectionQuery(collection, constraints),
+      collection.path,
+    ),
   );
 }
 
@@ -51,7 +54,10 @@ export function useCollectionOnceResult<T extends DocumentData>(
   ...constraints: QueryConstraints
 ) {
   return useCollectionValue(
-    useCollectionOnce_fork(collectionQuery(collection, constraints)),
+    useCollectionOnce_fork(
+      collectionQuery(collection, constraints),
+      collection.path,
+    ),
   );
 }
 
@@ -66,6 +72,7 @@ export function useCollection<T extends DocumentData>(
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
+      { cause: error },
     );
   }
   return docs ? [docs, false] : [undefined, true];
@@ -82,11 +89,16 @@ export function useCollectionOnce<T extends DocumentData>(
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
+      { cause: error },
     );
   }
   return docs ? [docs, false] : [undefined, true];
 }
 
+/**
+ * @deprecated Use `useCollection`, which does the same, or
+ * `useCollectionResult` to handle errors in the component.
+ */
 export function useCollectionMaybe<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
   ...queryConstraints: QueryConstraints
@@ -99,6 +111,7 @@ export function useCollectionMaybe<T extends DocumentData>(
   if (error) {
     throw new Error(
       `Failed to execute query on ${collectionRef.path}: ${getErrorMessage(error)}`,
+      { cause: error },
     );
   }
   return [docs, isLoading];
