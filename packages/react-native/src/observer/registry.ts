@@ -54,9 +54,20 @@ export function emit(
     try {
       listener(event);
     } catch (err) {
-      /** Swallowing this would hide bugs in the app's debugging code. */
-      // oxlint-disable-next-line no-console
-      console.error("A Firestore observer listener threw an error", err);
+      reportListenerError(err);
     }
+  }
+}
+
+/** Swallowing the error would hide bugs in the app's debugging code. */
+function reportListenerError(error: unknown): void {
+  try {
+    // oxlint-disable-next-line no-console
+    console.error("A Firestore observer listener threw an error", error);
+  } catch {
+    /**
+     * Some test setups make console.error throw. Letting that escape would make
+     * a write that succeeded look like it failed.
+     */
   }
 }

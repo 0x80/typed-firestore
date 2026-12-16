@@ -91,8 +91,8 @@ function listen<S extends DocumentSnapshot | QuerySnapshot>(
   return () => {
     if (hasEnded) return;
     hasEnded = true;
-    emit({ ...operation, type: "listen-end" });
     unsubscribe();
+    emit({ ...operation, type: "listen-end" });
   };
 }
 

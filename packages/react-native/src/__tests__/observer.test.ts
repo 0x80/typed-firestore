@@ -70,6 +70,21 @@ it("keeps going when a listener throws", () => {
   expect(consoleError.mock.calls[0]).toContain(failure);
 });
 
+it("keeps going when a listener and console.error both throw", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    throw new Error("console.error is not allowed");
+  });
+  const second = vi.fn();
+  observe(() => {
+    throw new Error("broken listener");
+  });
+  observe(second);
+
+  expect(() => emit(sample())).not.toThrow();
+
+  expect(second).toHaveBeenCalledTimes(1);
+});
+
 it("finishes an event with the listeners it started with", () => {
   const late = vi.fn();
   const other = vi.fn();

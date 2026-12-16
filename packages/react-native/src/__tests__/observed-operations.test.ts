@@ -165,6 +165,18 @@ describe("listenToDocument", () => {
     expect(onNext).toHaveBeenCalledExactlyOnceWith(documentSnapshot);
   });
 
+  it("reports the end after the SDK has unsubscribed", () => {
+    const unsubscribe = vi.fn(() => {
+      expect(events.at(-1)?.type).toBe("listen-start");
+    });
+    vi.mocked(onSnapshot).mockReturnValue(unsubscribe);
+
+    listenToDocument(reference, undefined, vi.fn(), vi.fn())();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(events.at(-1)?.type).toBe("listen-end");
+  });
+
   it("uses a new id for each subscription", () => {
     vi.mocked(onSnapshot).mockReturnValue(vi.fn());
 
