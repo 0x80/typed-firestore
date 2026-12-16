@@ -34,23 +34,32 @@ export const useDocument_fork = <T extends DocumentData>(
   const ref = useIsFirestoreRefEqual(docRef, reset);
 
   useEffect(() => {
-    if (!ref.current) {
+    const target = ref.current;
+    if (!target) {
       setValue(undefined);
-      return;
+      return undefined;
     }
+    /** The comparison effect can change the target before cleanup runs. */
+    let active = true;
+    const isCurrent = () => active && ref.current === target;
     try {
-      return listenToDocument(
-        ref.current,
+      const unsubscribe = listenToDocument(
+        target,
         options?.snapshotListenOptions,
-        setValue,
+        (snapshot) => {
+          if (isCurrent()) setValue(snapshot);
+        },
         (err) => {
-          if (err instanceof Error) {
-            setError(err);
-          }
+          if (isCurrent() && err instanceof Error) setError(err);
         },
       );
+      return () => {
+        active = false;
+        unsubscribe();
+      };
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
+      return undefined;
     }
   }, [ref.current]);
 
