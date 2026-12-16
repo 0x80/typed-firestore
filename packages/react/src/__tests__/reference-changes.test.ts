@@ -1,19 +1,21 @@
 import { act } from "react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
   type DocumentReference,
   type DocumentSnapshot,
   getDoc,
   onSnapshot,
+  refEqual,
 } from "firebase/firestore";
 import { useDocument_fork, useDocumentOnce_fork } from "../fork/firestore";
 import { renderHook } from "./render-hook";
 
-vi.mock("firebase/firestore", () => ({
-  getDoc: vi.fn(),
-  onSnapshot: vi.fn(),
-  refEqual: vi.fn((left, right) => left.path === right.path),
-}));
+/** The shared mock in setup.ts covers every SDK function the read path uses. */
+beforeEach(() => {
+  vi.mocked(refEqual).mockImplementation(
+    (left, right) => left.path === right.path,
+  );
+});
 
 const a = { path: "items/a" } as DocumentReference;
 const b = { path: "others/a" } as DocumentReference;
