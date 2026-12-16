@@ -43,6 +43,53 @@ it("hides the previous listener error when switching collections", async () => {
   expect(renders[0]).toEqual([undefined, true, undefined]);
 });
 
+it.each(["success", "error"])(
+  "ignores a late document %s after switching references",
+  async (outcome) => {
+    const first = Promise.withResolvers<DocumentSnapshot>();
+    const current = { ref: b } as DocumentSnapshot;
+    vi.mocked(getDoc)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(current);
+    let ref = a;
+    const hook = await renderHook(() => useDocumentOnce_fork(ref));
+    ref = b;
+    await hook.rerender();
+    expect(hook.current[0]).toBe(current);
+
+    await act(async () => {
+      if (outcome === "error") first.reject(new Error("denied"));
+      else first.resolve({ ref: a } as DocumentSnapshot);
+    });
+    expect(hook.current.slice(0, 3)).toEqual([current, false, undefined]);
+  },
+);
+
+it("keeps a reload of the same document when the initial read finishes last", async () => {
+  const first = Promise.withResolvers<DocumentSnapshot>();
+  const current = { ref: a } as DocumentSnapshot;
+  vi.mocked(getDoc)
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(current);
+  const hook = await renderHook(() => useDocumentOnce_fork(a));
+  await act(async () => {
+    await hook.current[3]();
+  });
+  await act(async () => first.resolve({ ref: a } as DocumentSnapshot));
+  expect(hook.current[0]).toBe(current);
+});
+
+it("ignores an in-flight read after clearing the document reference", async () => {
+  const first = Promise.withResolvers<DocumentSnapshot>();
+  vi.mocked(getDoc).mockReturnValueOnce(first.promise);
+  let ref: DocumentReference | undefined = a;
+  const hook = await renderHook(() => useDocumentOnce_fork(ref));
+  ref = undefined;
+  await hook.rerender();
+  await act(async () => first.resolve({ ref: a } as DocumentSnapshot));
+  expect(hook.current.slice(0, 3)).toEqual([undefined, false, undefined]);
+});
+
 it("hides the previous once snapshot when clearing the reference", async () => {
   const snapshot = { ref: a } as DocumentSnapshot;
   vi.mocked(getDoc).mockResolvedValueOnce(snapshot);
