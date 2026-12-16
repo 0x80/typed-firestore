@@ -39,7 +39,8 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
   const current = changed ? initial : page;
   const result = useCollectionQueries(collection, [
     {
-      queryKey: "page",
+      /** Reset even when the new first page has the same limit as the old expanded query. */
+      queryKey: `page-${pageSize}`,
       constraints: [...constraints, limit(current.size + 1)],
     },
   ])[0]!;

@@ -97,17 +97,29 @@ it("keeps unchanged listeners when reordering and adding queries, and removes dr
 
 it("resets a changed query under the same key and isolates failures", async () => {
   let size = 1;
-  const hook = await renderHook(() =>
-    useCollectionQueries(items, [
+  const renders: unknown[] = [];
+  const hook = await renderHook(() => {
+    const results = useCollectionQueries(items, [
       { queryKey: "a", constraints: [limit(size)] },
       { queryKey: "b", constraints: [] },
-    ]),
-  );
+    ]);
+    renders.push(results[0]);
+    return results;
+  });
   await deliver(0, 1);
   await deliver(1, 2);
+  await act(async () => listeners[0]!.fail(failure));
+  expect(hook.current[0]?.error).toBe(failure);
+  expect(hook.current[0]?.value?.[0]?.data.price).toBe(1);
+  renders.length = 0;
   size = 3;
   await hook.rerender();
-  expect(hook.current[0]?.value).toBeUndefined();
+  expect(renders[0]).toEqual({
+    queryKey: "a",
+    value: undefined,
+    isLoading: true,
+    error: undefined,
+  });
   expect(listeners[0]!.stop).toHaveBeenCalledOnce();
   await act(async () => listeners[2]!.fail(failure));
   expect(hook.current[0]).toMatchObject({ isLoading: false, error: failure });
@@ -234,19 +246,42 @@ it("cleans up both Strict Mode subscriptions", async () => {
 
 it("resets on a changed filter and preserves the listener for an equivalent filter", async () => {
   let category = "fiction";
-  const hook = await renderHook(() =>
-    usePaginatedCollectionResult(items, { pageSize: 1 }, undefined, {
-      type: "where",
-      category,
-    } as unknown as QueryConstraint),
-  );
+  const renders: unknown[] = [];
+  const hook = await renderHook(() => {
+    const result = usePaginatedCollectionResult(
+      items,
+      { pageSize: 1 },
+      undefined,
+      {
+        type: "where",
+        category,
+      } as unknown as QueryConstraint,
+    );
+    renders.push(result);
+    return result;
+  });
   await deliver(0, 1, 2);
+  renders.length = 0;
   await hook.rerender();
+  expect(renders[0]).toMatchObject({
+    value: [{ data: { price: 1 } }],
+    isLoading: false,
+    hasMore: true,
+  });
   expect(listeners).toHaveLength(1);
   await act(async () => hook.current.fetchMore());
   await deliver(1, 1, 2, 3);
+  await act(async () => listeners[1]!.fail(failure));
+  expect(hook.current.error).toBe(failure);
+  renders.length = 0;
   category = "history";
   await hook.rerender();
+  expect(renders[0]).toMatchObject({
+    value: [],
+    isLoading: true,
+    hasMore: false,
+    error: undefined,
+  });
   expect(limit).toHaveBeenLastCalledWith(2);
   expect(hook.current.value).toEqual([]);
   expect(hook.current.isLoading).toBe(true);
@@ -262,4 +297,30 @@ it("rejects invalid page sizes and conflicting limits before subscribing", async
     renderHook(() => usePaginatedCollectionResult(items, {}, limit(1))),
   ).rejects.toThrow("limit");
   expect(listeners).toHaveLength(0);
+});
+
+it("clears an expansion error when the new page size matches the expanded limit", async () => {
+  let pageSize = 1;
+  const renders: unknown[] = [];
+  const hook = await renderHook(() => {
+    const result = usePaginatedCollectionResult(items, { pageSize });
+    renders.push(result);
+    return result;
+  });
+  await deliver(0, 1, 2);
+  await act(async () => hook.current.fetchMore());
+  await act(async () => listeners[1]!.fail(failure));
+  expect(hook.current.error).toBe(failure);
+
+  renders.length = 0;
+  pageSize = 2;
+  await hook.rerender();
+  expect(renders[0]).toMatchObject({
+    value: [],
+    isLoading: true,
+    error: undefined,
+    hasMore: false,
+  });
+  await deliver(2, 3, 4);
+  expect(hook.current.value.map((doc) => doc.data.price)).toEqual([3, 4]);
 });
