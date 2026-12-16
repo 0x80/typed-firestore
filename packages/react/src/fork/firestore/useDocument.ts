@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { useCallback, useEffect, useMemo } from "react";
 import {
+  isRefEqual,
   useIsFirestoreRefEqual,
   useIsMounted,
   useLoadingValue,
@@ -57,6 +58,8 @@ export const useDocument_fork = <T = DocumentData>(
     };
   }, [ref.current]);
 
+  /** The comparison ref updates in an effect, one render after the prop. */
+  if (!isRefEqual(docRef, ref.current)) return [undefined, true, undefined];
   return [value!, loading, error];
 };
 
@@ -107,6 +110,9 @@ export function useDocumentOnce_fork<T = DocumentData>(
     loadData(ref.current, options).catch(setError);
   }, [ref.current]);
 
+  if (!isRefEqual(docRef, ref.current)) {
+    return [undefined, true, undefined, reloadData];
+  }
   return [value!, loading, error, reloadData];
 }
 
