@@ -88,9 +88,11 @@ Check `error` before `value`, because `value` is `undefined` for both a failure
 and a missing document. `error` is the original error from the SDK, including its
 `code`.
 
-Nothing else reports an error that a `Result` hook returns, so log it if you want
-to know about it. The [hooks page](/react-native/hooks#result-hooks) lists all
-`Result` hooks.
+A `Result` hook does not log the error it returns. To report these errors in one
+place, register a listener with
+[`observeFirestore`](/react-native/observing), which also receives them.
+
+The [hooks page](/react-native/hooks#result-hooks) lists all `Result` hooks.
 
 ## Functions
 
