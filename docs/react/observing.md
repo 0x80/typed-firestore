@@ -104,6 +104,10 @@ Two hooks on the same document have the same `path` and different ids.
 The `operation` of a read is `"get"`. The `operation` of a write is `"set"`,
 `"update"` or `"delete"`. `snapshot` is the snapshot object from the SDK.
 
+The event type also has a `"count"` variant of `read-success`, shared with React
+Native, which this package never emits. Check `operation === "get"` before you
+read `snapshot` or `fromCache`, as the [logging example](#logging-example) does.
+
 In development, Strict Mode makes React subscribe, unsubscribe and subscribe
 again when a component mounts. You then see `listen-start`, `listen-end` and
 `listen-start`, with two different ids.
