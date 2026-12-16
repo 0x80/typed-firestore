@@ -5,7 +5,8 @@ import type {
   QueryConstraints,
 } from "./firestore-types";
 import { makeMutableDocument } from "./make-mutable-document";
-import { getDocs, query } from "./typed-modular";
+import { readCollection } from "./observer/operations";
+import { query } from "./typed-modular";
 
 export async function getDocuments<T extends DocumentData>(
   collectionRef: CollectionReference<T>,
@@ -16,7 +17,7 @@ export async function getDocuments<T extends DocumentData>(
       ? query(collectionRef, limit(500))
       : query(collectionRef, ...queryConstraints);
 
-  const snapshot = await getDocs(_query);
+  const snapshot = await readCollection(_query, collectionRef.path);
 
   return snapshot.docs.map((doc) => makeMutableDocument(doc));
 }
@@ -30,7 +31,7 @@ export async function getDocumentsData<T extends DocumentData>(
       ? query(collectionRef, limit(500))
       : query(collectionRef, ...queryConstraints);
 
-  const snapshot = await getDocs(_query);
+  const snapshot = await readCollection(_query, collectionRef.path);
 
   return snapshot.docs.map((doc) => doc.data());
 }

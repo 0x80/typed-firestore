@@ -1,4 +1,3 @@
-import { getDoc } from "@react-native-firebase/firestore";
 import { invariant, snapshotExists } from "~/utils";
 import type {
   DocumentData,
@@ -9,11 +8,12 @@ import {
   makeMutableDocument,
   makeMutableDocumentTx,
 } from "./make-mutable-document";
+import { readDocument } from "./observer/operations";
 
 export async function getSpecificDocument<T extends DocumentData>(
   documentRef: DocumentReference<T>,
 ) {
-  const snapshot = await getDoc(documentRef);
+  const snapshot = await readDocument(documentRef);
 
   invariant(
     snapshotExists(snapshot),
@@ -26,7 +26,7 @@ export async function getSpecificDocument<T extends DocumentData>(
 export async function getSpecificDocumentData<T extends DocumentData>(
   documentRef: DocumentReference<T>,
 ) {
-  const docSnap = await getDoc(documentRef);
+  const docSnap = await readDocument(documentRef);
 
   invariant(
     snapshotExists(docSnap),

@@ -10,8 +10,9 @@ Native applications, backed by
 
 ## Usage
 
-The API is the same as the [React hooks](/react/hooks), but uses
-`@react-native-firebase/firestore` under the hood.
+All [React hooks](/react/hooks) are available with the same API, but use
+`@react-native-firebase/firestore` under the hood. This package also has some
+hooks that the React package does not have yet.
 
 ```ts
 import { useDocument } from "@typed-firestore/react-native";
@@ -57,5 +58,25 @@ import type {
 | `useSpecificDocumentDataOnce`  | Use only the data part of a document by ref once                           |
 | `useCollection`                | Query a collection and subscribe for changes                               |
 | `useCollectionOnce`            | Query a collection once                                                    |
-| `useCollectionMaybe`           | Query a collection, never throw                                            |
+| `useCollectionMaybe`           | Deprecated, use `useCollection`                                            |
 | `useCollectionCountOnce`       | Query the number of documents                                              |
+
+These hooks throw Firestore errors during render. See
+[Error Handling](/react-native/error-handling) for the reason, and for what
+happens when a document does not exist.
+
+## Result Hooks
+
+These hooks return `{ value, isLoading, error }` instead of throwing. Use them
+when a component has to
+[respond to a failure itself](/react-native/error-handling#result-variants).
+
+| Hook                            | Description                             |
+| ------------------------------- | --------------------------------------- |
+| `useDocumentResult`             | Use a document and subscribe to changes |
+| `useDocumentOnceResult`         | Use a document once                     |
+| `useSpecificDocumentResult`     | Use a document by ref and subscribe     |
+| `useSpecificDocumentOnceResult` | Use a document by ref once              |
+| `useCollectionResult`           | Query a collection and subscribe        |
+| `useCollectionOnceResult`       | Query a collection once                 |
+| `useCollectionCountOnceResult`  | Query the number of documents           |

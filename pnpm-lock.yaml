@@ -44,6 +44,9 @@ importers:
       '@types/react':
         specifier: ^19.2.18
         version: 19.2.18
+      '@types/react-test-renderer':
+        specifier: '19'
+        version: 19.3.1
       del-cli:
         specifier: ^7.0.0
         version: 7.0.0
@@ -53,6 +56,9 @@ importers:
       react:
         specifier: ^19.2.8
         version: 19.2.8
+      react-test-renderer:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
       tsdown:
         specifier: ^0.22.14
         version: 0.22.14(typescript@7.0.2)(unrun@0.2.32(@emnapi/core@1.9.0)(@emnapi/runtime@1.9.0))
