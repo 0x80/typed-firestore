@@ -68,8 +68,9 @@ Pass `undefined` for the default listener options. Both read functions accept
 
 If the SDK throws during subscription setup, the listener functions emit
 `listen-error` and rethrow. No `listen-end` follows, because the subscription
-never started. A subscription that fails later still emits `listen-end` when it
-stops. The document and collection result hooks return that error in their
+never started. A subscription that fails later emits `listen-end` once it is
+unsubscribed: the hooks do that when the component unmounts, and a direct caller
+does it by calling the function the listener function returned. The document and collection result hooks return that error in their
 `error` field.
 
 ## Event Fields

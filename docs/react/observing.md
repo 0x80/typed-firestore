@@ -65,8 +65,9 @@ Pass `undefined` for the default listener options. Both read functions accept
 
 If the SDK throws during subscription setup, the listener functions emit
 `listen-error` and rethrow. No `listen-end` follows, because the subscription
-never started. A subscription that fails later still emits `listen-end` when it
-stops. The hooks throw during render, as they do for any other Firestore error.
+never started. A subscription that fails later emits `listen-end` once it is
+unsubscribed: the hooks do that when the component unmounts, and a direct caller
+does it by calling the function the listener function returned. The hooks throw during render, as they do for any other Firestore error.
 A document hook throws the original error. A collection hook throws a new error
 with the collection path and the SDK's message, and keeps the original as its
 `cause`.
