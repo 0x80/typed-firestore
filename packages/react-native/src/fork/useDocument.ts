@@ -9,7 +9,7 @@ import { snapshotExists } from "~/utils";
 import {
   isRefEqual,
   useIsFirestoreRefEqual,
-  useIsMounted,
+  useLatestRead,
   useLoadingValue,
 } from "./helpers";
 import type {
@@ -76,9 +76,9 @@ export function useDocumentOnce_fork<T extends DocumentData>(
     DocumentSnapshot<T>,
     Error
   >();
-  const isMounted = useIsMounted();
   const ref = useIsFirestoreRefEqual(docRef, reset);
 
+  const beginRead = useLatestRead(ref);
   const loadData = useCallback(
     async (reference?: DocumentReference<T> | null, opts?: OnceOptions) => {
       if (!reference) {
@@ -86,20 +86,21 @@ export function useDocumentOnce_fork<T extends DocumentData>(
         return;
       }
 
+      const isCurrent = beginRead();
       try {
         const result = await readDocument(reference, opts?.getOptions?.source);
-        if (isMounted.current) {
+        if (isCurrent()) {
           setValue(result);
         }
       } catch (err: unknown) {
-        if (isMounted.current) {
+        if (isCurrent()) {
           if (err instanceof Error) {
             setError(err);
           }
         }
       }
     },
-    [],
+    [beginRead, setValue, setError],
   );
 
   const reloadData = useCallback(

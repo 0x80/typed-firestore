@@ -51,6 +51,10 @@ function BookList() {
 
 ## API Reference
 
+One-time document and collection hooks ignore results and errors
+from earlier reads when the target changes or a newer read starts.
+The original Firestore request still runs to completion.
+
 | Hook                      | Description                                                                |
 | ------------------------- | -------------------------------------------------------------------------- |
 | `useDocument`             | Use a document and subscribe to changes                                    |

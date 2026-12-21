@@ -10,7 +10,7 @@ import { listenToCollection, readCollection } from "~/observer/operations";
 import {
   isQueryEqual,
   useIsFirestoreQueryEqual,
-  useIsMounted,
+  useLatestRead,
   useLoadingValue,
 } from "./helpers";
 import type {
@@ -85,9 +85,9 @@ export function useCollectionOnce_fork<T extends DocumentData = DocumentData>(
     QuerySnapshot<T>,
     FirestoreError
   >();
-  const isMounted = useIsMounted();
   const ref = useIsFirestoreQueryEqual<Query<T>>(query, reset);
 
+  const beginRead = useLatestRead(ref);
   const loadData = useCallback(
     async (query?: Query<T> | null, path?: string, options?: OnceOptions) => {
       if (!query) {
@@ -95,22 +95,23 @@ export function useCollectionOnce_fork<T extends DocumentData = DocumentData>(
         return;
       }
 
+      const isCurrent = beginRead();
       try {
         const result = await readCollection(
           query,
           path!,
           options?.getOptions?.source,
         );
-        if (isMounted.current) {
+        if (isCurrent()) {
           setValue(result);
         }
       } catch (error) {
-        if (isMounted.current) {
+        if (isCurrent()) {
           setError(error as FirestoreError);
         }
       }
     },
-    [],
+    [beginRead, setValue, setError],
   );
 
   const reloadData = useCallback(
