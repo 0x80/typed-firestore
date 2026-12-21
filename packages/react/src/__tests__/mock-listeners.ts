@@ -20,6 +20,7 @@ import {
 
 export type MockDocument = {
   id: string;
+  metadata: { hasPendingWrites: boolean; fromCache: boolean };
   ref: { id: string; path: string };
   data: () => Record<string, unknown>;
 };
@@ -36,8 +37,14 @@ export const listeners: MockListener[] = [];
 export function makeDocument(
   id: string,
   data: Record<string, unknown> = { name: id },
+  hasPendingWrites = false,
 ): MockDocument {
-  return { id, ref: { id, path: `items/${id}` }, data: () => data };
+  return {
+    id,
+    metadata: { hasPendingWrites, fromCache: false },
+    ref: { id, path: `items/${id}` },
+    data: () => data,
+  };
 }
 
 export function makeSnapshot(documents: MockDocument[]) {

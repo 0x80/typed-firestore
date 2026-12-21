@@ -86,8 +86,8 @@ function Reports({ reportIds }: { reportIds: string[] }) {
 ```
 
 A failed read clears only the documents it covered and sets `error`. The rest
-keep updating. `usePaginatedCollectionResult` works the same way per page, and
-its `loadMore` retries the pages that failed.
+keep updating. `usePaginatedCollectionResult` works the same way per page. Both
+hooks also return `retry`, which listens again to the reads that failed.
 
 `error` is the original error from the SDK. A `Result` hook does not log it.
 To report these errors in one place, register a listener with

@@ -74,8 +74,9 @@ function reconcile<T extends DocumentData>(
 /**
  * Keeps one live listener per key. A key whose query changes gets a new
  * listener but keeps its last snapshot until the new listener delivers, so the
- * caller can keep showing it. New and changed keys are visible on the same
- * render that introduces them.
+ * caller can keep showing it. The replaced listener also stays until then, so
+ * the SDK keeps its documents in the cache for the new query. New and changed
+ * keys are visible on the same render that introduces them.
  */
 export function useQueryListeners<T extends DocumentData>(
   collectionPath: string,
@@ -86,6 +87,8 @@ export function useQueryListeners<T extends DocumentData>(
 } {
   const [stored, setStored] = useState<Entries<T>>(() => new Map());
   const active = useRef(new Map<ListenerTarget<T>, () => void>());
+  /** Replaced listeners, by key, that stay until their replacement delivers. */
+  const retiring = useRef(new Map<string, () => void>());
   const sequence = useRef(0);
 
   const entries = reconcile(stored, targets);
@@ -93,11 +96,27 @@ export function useQueryListeners<T extends DocumentData>(
 
   useEffect(() => {
     const running = active.current;
+    const replaced = retiring.current;
     const current = new Set([...entries.values()].map((entry) => entry.target));
     for (const [target, stop] of running) {
-      if (!current.has(target)) {
+      if (current.has(target)) continue;
+      running.delete(target);
+      /**
+       * Keep a replaced listener only while its key still shows the snapshot it
+       * delivered. A failed or never-delivered listener holds nothing worth
+       * keeping.
+       */
+      if (entries.get(target.key)?.state.snapshot) {
+        replaced.get(target.key)?.();
+        replaced.set(target.key, stop);
+      } else {
         stop();
-        running.delete(target);
+      }
+    }
+    for (const [key, stop] of replaced) {
+      if (!entries.has(key)) {
+        stop();
+        replaced.delete(key);
       }
     }
 
@@ -106,6 +125,11 @@ export function useQueryListeners<T extends DocumentData>(
       let isListening = true;
       function update(change: (state: ListenerState<T>) => ListenerState<T>) {
         if (!isListening) return;
+        const stopReplaced = replaced.get(target.key);
+        if (stopReplaced && running.has(target)) {
+          stopReplaced();
+          replaced.delete(target.key);
+        }
         setStored((latest) => {
           const entry = latest.get(target.key);
           if (entry?.target !== target) return latest;
@@ -154,9 +178,12 @@ export function useQueryListeners<T extends DocumentData>(
 
   useEffect(() => {
     const running = active.current;
+    const replaced = retiring.current;
     return () => {
       for (const stop of running.values()) stop();
       running.clear();
+      for (const stop of replaced.values()) stop();
+      replaced.clear();
     };
   }, []);
 

@@ -43,16 +43,15 @@ import type {
 ## useDocuments
 
 Use a list of documents from one collection by their ids, and subscribe to
-changes. The result has one entry per id, in the same order, and `undefined`
-for a document that does not exist.
+changes. The result has one entry per id, in the same order.
 
 ```ts
 import { useDocuments } from "@typed-firestore/react-native";
 
 function ReadingList({ bookIds }: { bookIds: string[] }) {
-  const [books] = useDocuments(refs.books, bookIds);
+  const [books, isLoading] = useDocuments(refs.books, bookIds);
 
-  if (!books) return <ActivityIndicator />;
+  if (isLoading) return <ActivityIndicator />;
 
   return books.map((book) =>
     book ? <Text key={book.id}>{book.data.title}</Text> : null,
@@ -60,10 +59,13 @@ function ReadingList({ bookIds }: { bookIds: string[] }) {
 }
 ```
 
-`books` is `undefined` until every document has loaded once. When the ids
-change, the documents you already have stay in place while the new ones load,
-and `isLoading` is true until they arrive. Reordering the ids or repeating one
-does not read anything again.
+An entry is `undefined` when its document does not exist, but only once
+`isLoading` is false. While it is true, an entry can also be `undefined`
+because its document has not loaded yet.
+
+When the ids change, the documents you already have stay in place while the new
+ones load, and `isLoading` is true until they arrive. Reordering the ids or
+repeating one does not read anything again.
 
 The hook reads the ids in groups with an `in` query, so a long list costs a few
 listeners rather than one per document. Each document is read once per

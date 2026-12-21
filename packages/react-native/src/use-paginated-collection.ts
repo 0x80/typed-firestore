@@ -26,13 +26,17 @@ export type PaginatedCollection<T extends DocumentData> = {
   /** True while a page requested with `loadMore` has not arrived yet. */
   isLoadingMore: boolean;
   hasMore: boolean;
-  /** Loads the next page, or retries the pages that failed when there is an error. */
+  /** Loads the next page. Does nothing while a page loads or when there is no more. */
   loadMore: () => void;
 };
 
 /** The result of `usePaginatedCollectionResult`. */
 export type PaginatedCollectionResult<T extends DocumentData> =
-  PaginatedCollection<T> & { error: FirestoreError | undefined };
+  PaginatedCollection<T> & {
+    error: FirestoreError | undefined;
+    /** Listens again to the pages whose read failed. */
+    retry: () => void;
+  };
 
 type Pagination<T extends DocumentData> = {
   /** Increases on every reset, so no page carries over. */
@@ -156,11 +160,12 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
     }
 
     function loadMore() {
-      if (error) {
-        retryFailed();
-        return;
-      }
-      if (!marker || isLoading || isLoadingMore) return;
+      /**
+       * A document with a pending server timestamp cannot be a cursor yet; the
+       * web SDK throws and React Native Firebase reads it as null.
+       */
+      if (!marker || marker.metadata.hasPendingWrites) return;
+      if (isLoading || isLoadingMore) return;
       setStored((latest) => {
         if (
           latest.generation !== current.generation ||
@@ -183,7 +188,15 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
       });
     }
 
-    return { value, isLoading, isLoadingMore, hasMore, loadMore, error };
+    return {
+      value,
+      isLoading,
+      isLoadingMore,
+      hasMore,
+      loadMore,
+      error,
+      retry: retryFailed,
+    };
   }, [current, states, pageSize, retryFailed]);
 }
 
@@ -197,11 +210,11 @@ export function usePaginatedCollection<T extends DocumentData>(
   options: { pageSize: number },
   ...constraints: (QueryConstraint | undefined)[]
 ): PaginatedCollection<T> {
-  const { error, ...result } = usePaginatedCollectionResult(
-    collection,
-    options,
-    ...constraints,
-  );
+  const {
+    error,
+    retry: _retry,
+    ...result
+  } = usePaginatedCollectionResult(collection, options, ...constraints);
   if (error) {
     throw new Error(
       `Failed to execute query on ${collection.path}: ${getErrorMessage(error)}`,

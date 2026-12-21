@@ -73,6 +73,8 @@ type DocumentsResult<T extends DocumentData> = {
   value: (FsMutableDocument<T> | undefined)[] | undefined;
   isLoading: boolean;
   error: FirestoreError | undefined;
+  /** Listens again to the documents whose read failed. */
+  retry: () => void;
 };
 ```
 
@@ -116,13 +118,15 @@ type PaginatedCollection<T extends DocumentData> = {
   /** True while a requested next page has not delivered yet. */
   isLoadingMore: boolean;
   hasMore: boolean;
-  /** Loads the next page, or retries failed pages when there is an error. */
+  /** Loads the next page. */
   loadMore: () => void;
 };
 
 type PaginatedCollectionResult<T extends DocumentData> =
   PaginatedCollection<T> & {
     error: FirestoreError | undefined;
+    /** Listens again to the pages whose read failed. */
+    retry: () => void;
   };
 ```
 
@@ -132,7 +136,8 @@ Rules:
 - The hook throws when the constraints include `limit`, `limitToLast`, `startAt`, `startAfter`, `endAt` or `endBefore`. Pagination supplies its own.
 - `undefined` constraints are skipped, as in `useCollection`.
 - Changing the collection, the constraints (compared with `queryEqual` on the built query) or `pageSize` resets to the first page. The first render after the change already returns `value: []` and `isLoading: true`, following the stale-result rule from #34.
-- `loadMore` does nothing when `hasMore` is false, while `isLoading` or `isLoadingMore` is true, or when called twice for the same page. When `error` is set it re-subscribes the failed pages instead of adding a page.
+- `loadMore` does nothing when `hasMore` is false, while `isLoading` or `isLoadingMore` is true, when called twice for the same page, or while the document that would start the next page has a pending write (a cursor can't be built from a pending server timestamp).
+- The `Result` variants return `retry`, which listens again to the failed pages or batches. It replaced an earlier design where `loadMore` retried, because a failed last page sets `hasMore` to false and hides the button that would call it.
 - A failed page sets `error` and drops its rows from `value`, as `useDocumentsResult` does for a failed batch. Other pages keep updating. The throwing variant throws on any page error.
 - `hasMore` comes from the last page holding more than `pageSize` documents. It uses the first snapshot even when that snapshot comes from the local cache, and corrects itself when the server snapshot arrives. Waiting for the server would keep an offline list loading forever.
 
@@ -140,7 +145,7 @@ Paging, internal:
 
 - Every page except the last is bounded by document-snapshot cursors at both ends: page k uses `startAt(start of page k)` and `endBefore(start of page k+1)`, without a limit. The first page has no start cursor.
 - The last page uses `startAt(its start)` and `limit(pageSize + 1)`. The extra document decides `hasMore` and becomes the start of the next page.
-- `loadMore` turns the last page into a bounded page ending before that extra document, and adds a new last page starting at it. The new listener for the old last page reads that page again once; the old listener stays until the new one delivers, so rows don't flicker.
+- `loadMore` turns the last page into a bounded page ending before that extra document, and adds a new last page starting at it. The new listener for the old last page reads that page again once; the old listener stays until the new one delivers, so rows don't flicker and the SDK's memory cache keeps the documents for the new query.
 - Cursors are snapshots, so they are fixed positions in the order. A cursor document that is later deleted or changed still marks the same position. Firestore orders ties by document ID, so cursors are unambiguous even when the sort field has equal values.
 - A page can grow beyond `pageSize` when documents are added in its range, and can become empty. Neither changes the page boundaries.
 - When a document moves from one page to another, the two listeners can deliver in separate renders, which happens on React Native where each snapshot crosses the bridge on its own. `value` drops duplicates by document ID, and the copy from the most recent snapshot wins. A row that briefly disappears between the two snapshots is accepted. (Builder check, settled by the designer.)

@@ -15,7 +15,9 @@ import {
 } from "~/index";
 import {
   deliver,
+  deliverDocuments,
   fail,
+  makeDocument,
   listeners,
   useMockListeners,
 } from "~/__tests__/mock-listeners";
@@ -70,7 +72,7 @@ it("adds one page when loadMore is called twice at once and keeps rows while it 
     loadMore();
   });
   expect(listeners).toHaveLength(3);
-  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
+  expect(listeners[0]!.stop).not.toHaveBeenCalled();
   expect(endBefore).toHaveBeenCalledWith(expect.objectContaining({ id: "c" }));
   expect(startAt).toHaveBeenCalledWith(expect.objectContaining({ id: "c" }));
   expect(hook.current).toMatchObject({
@@ -80,6 +82,7 @@ it("adds one page when loadMore is called twice at once and keeps rows while it 
   });
   expect(names(hook.current.value)).toEqual(["a", "b"]);
   await deliver(1, "a", "b");
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
   await deliver(2, "c", "d", "e");
   expect(names(hook.current.value)).toEqual(["a", "b", "c", "d"]);
   expect(hook.current).toMatchObject({ isLoadingMore: false, hasMore: true });
@@ -168,17 +171,36 @@ it("ignores a loadMore captured before a reset", async () => {
   expect(names(hook.current.value)).toEqual(["x", "y"]);
 });
 
-it("drops the rows of a failed page and retries it with loadMore", async () => {
+it("drops the rows of a failed page and retries it with retry", async () => {
   const hook = await renderTwoPages();
   await fail(2, failure);
   expect(hook.current.error).toBe(failure);
   expect(names(hook.current.value)).toEqual(["a", "b"]);
   await act(async () => hook.current.loadMore());
+  expect(listeners).toHaveLength(3);
+  await act(async () => hook.current.retry());
   expect(listeners).toHaveLength(4);
   expect(listeners[1]!.stop).not.toHaveBeenCalled();
   await deliver(3, "c", "d", "e");
   expect(hook.current.error).toBeUndefined();
   expect(names(hook.current.value)).toEqual(["a", "b", "c", "d"]);
+});
+
+it("waits to load more while the next document has a pending write", async () => {
+  const hook = await renderHook(() =>
+    usePaginatedCollectionResult(items, { pageSize: 2 }, orderBy("name")),
+  );
+  await deliverDocuments(0, [
+    makeDocument("a"),
+    makeDocument("b"),
+    makeDocument("c", { name: "c" }, true),
+  ]);
+  expect(hook.current.hasMore).toBe(true);
+  await act(async () => hook.current.loadMore());
+  expect(listeners).toHaveLength(1);
+  await deliver(0, "a", "b", "c");
+  await act(async () => hook.current.loadMore());
+  expect(listeners).toHaveLength(3);
 });
 
 it("rejects a page size or constraint it cannot use before listening", async () => {

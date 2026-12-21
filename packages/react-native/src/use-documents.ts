@@ -22,6 +22,8 @@ export type DocumentsResult<T extends DocumentData> = {
   value: (FsMutableDocument<T> | undefined)[] | undefined;
   isLoading: boolean;
   error: FirestoreError | undefined;
+  /** Listens again to the documents whose read failed. */
+  retry: () => void;
 };
 
 type Batching = {
@@ -61,7 +63,7 @@ export function useDocumentsResult<T extends DocumentData>(
     current = { ...current, batches };
   }
 
-  const { states } = useQueryListeners(
+  const { states, retryFailed } = useQueryListeners(
     collection.path,
     batches.map((batch) => ({
       key: batch.key,
@@ -101,6 +103,7 @@ export function useDocumentsResult<T extends DocumentData>(
     value: isLoading && !current.hasSettled ? undefined : documents,
     isLoading,
     error,
+    retry: retryFailed,
   };
 }
 

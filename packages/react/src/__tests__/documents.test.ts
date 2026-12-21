@@ -3,6 +3,7 @@ import {
   documentId,
   where,
 } from "firebase/firestore";
+import { act } from "react";
 import { expect, it, onTestFinished } from "vitest";
 import { observeFirestore, useDocuments, useDocumentsResult } from "~/index";
 import {
@@ -73,8 +74,8 @@ it("keeps known documents and restarts one listener when an id is added", async 
   expect(isLoading).toBe(true);
   expect(names(value)).toEqual(["a", undefined]);
   expect(listeners).toHaveLength(2);
-  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
   await deliver(1, "a", "b");
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
   expect(hook.current[1]).toBe(false);
   expect(names(hook.current[0])).toEqual(["a", "b"]);
 });
@@ -136,6 +137,17 @@ it("clears the entries of a failed batch while other batches keep updating", asy
   ]);
   await deliverDocuments(1, [makeDocument("d10", { name: "changed" })]);
   expect(hook.current.value?.[10]?.data.name).toBe("changed");
+});
+
+it("retries a failed batch with retry", async () => {
+  const hook = await renderHook(() => useDocumentsResult(items, ["a"]));
+  await fail(0, failure);
+  expect(hook.current.error).toBe(failure);
+  await act(async () => hook.current.retry());
+  expect(listeners).toHaveLength(2);
+  await deliver(1, "a");
+  expect(hook.current.error).toBeUndefined();
+  expect(names(hook.current.value)).toEqual(["a"]);
 });
 
 it("throws the wrapped error from useDocuments", async () => {

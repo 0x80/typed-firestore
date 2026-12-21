@@ -95,8 +95,8 @@ place, register a listener with
 
 `useDocumentsResult` and `usePaginatedCollectionResult` return a list. A failed
 read clears only the documents it covered and sets `error`, and the rest keep
-updating. The `loadMore` of `usePaginatedCollectionResult` retries the pages
-that failed.
+updating. Both also return `retry`, which listens again to the reads that
+failed.
 
 The [hooks page](/react-native/hooks#result-hooks) lists all `Result` hooks.
 

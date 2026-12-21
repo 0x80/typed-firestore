@@ -74,10 +74,24 @@ it("restarts a changed key and keeps its last snapshot until the new one deliver
       ?.id,
   ).toBe("old");
   expect(listeners).toHaveLength(2);
-  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
+  expect(listeners[0]!.stop).not.toHaveBeenCalled();
   await deliver(1, "new");
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
   expect(hook.current.states.get("a")).toMatchObject({ isSettled: true });
   expect(hook.current.states.get("a")?.snapshot?.docs[0]?.id).toBe("new");
+});
+
+it("stops a replaced listener on unmount when its replacement never delivered", async () => {
+  let name = "first";
+  const hook = await renderHook(() =>
+    useQueryListeners("items", [target("a", name)]),
+  );
+  await deliver(0, "old");
+  name = "second";
+  await hook.rerender();
+  await hook.unmount();
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
+  expect(listeners[1]!.stop).toHaveBeenCalledOnce();
 });
 
 it("starts a new key unsettled without a snapshot on its first render", async () => {
