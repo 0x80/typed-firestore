@@ -81,6 +81,24 @@ it("restarts a changed key and keeps its last snapshot until the new one deliver
   expect(hook.current.states.get("a")?.snapshot?.docs[0]?.id).toBe("new");
 });
 
+it("keeps the listener that delivered the shown snapshot through a second replacement", async () => {
+  let name = "first";
+  const hook = await renderHook(() =>
+    useQueryListeners("items", [target("a", name)]),
+  );
+  await deliver(0, "old");
+  name = "second";
+  await hook.rerender();
+  name = "third";
+  await hook.rerender();
+  expect(listeners).toHaveLength(3);
+  expect(listeners[0]!.stop).not.toHaveBeenCalled();
+  expect(listeners[1]!.stop).toHaveBeenCalledOnce();
+  await deliver(2, "new");
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
+  expect(hook.current.states.get("a")?.snapshot?.docs[0]?.id).toBe("new");
+});
+
 it("stops a replaced listener on unmount when its replacement never delivered", async () => {
   let name = "first";
   const hook = await renderHook(() =>

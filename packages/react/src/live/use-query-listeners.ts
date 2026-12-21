@@ -4,6 +4,7 @@ import {
   type Query,
   type QuerySnapshot,
   queryEqual,
+  type SnapshotListenOptions,
 } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listenToCollection } from "~/observer/operations";
@@ -81,6 +82,8 @@ function reconcile<T extends DocumentData>(
 export function useQueryListeners<T extends DocumentData>(
   collectionPath: string,
   targets: readonly ListenerTarget<T>[],
+  /** Passed to every listener. Keep it the same object between renders. */
+  options?: SnapshotListenOptions,
 ): {
   states: ReadonlyMap<string, ListenerState<T>>;
   retryFailed: () => void;
@@ -104,10 +107,13 @@ export function useQueryListeners<T extends DocumentData>(
       /**
        * Keep a replaced listener only while its key still shows the snapshot it
        * delivered. A failed or never-delivered listener holds nothing worth
-       * keeping.
+       * keeping. When the key already keeps one, the listener replaced now never
+       * delivered, because a delivery stops the kept one.
        */
-      if (entries.get(target.key)?.state.snapshot) {
-        replaced.get(target.key)?.();
+      if (
+        !replaced.has(target.key) &&
+        entries.get(target.key)?.state.snapshot
+      ) {
         replaced.set(target.key, stop);
       } else {
         stop();
@@ -152,7 +158,7 @@ export function useQueryListeners<T extends DocumentData>(
         unsubscribe = listenToCollection(
           target.query,
           collectionPath,
-          undefined,
+          options,
           (snapshot) => {
             if (!isListening) return;
             sequence.current += 1;
@@ -174,7 +180,7 @@ export function useQueryListeners<T extends DocumentData>(
         unsubscribe?.();
       });
     }
-  }, [entries, collectionPath]);
+  }, [entries, collectionPath, options]);
 
   useEffect(() => {
     const running = active.current;

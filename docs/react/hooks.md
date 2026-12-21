@@ -58,8 +58,9 @@ function ReadingList({ bookIds }: { bookIds: string[] }) {
 
   if (isLoading) return <Spinner />;
 
-  return books.map((book) =>
-    book ? <div key={book.id}>{book.data.title}</div> : null,
+  /** An id can repeat, so the index keeps keys unique. */
+  return books.map((book, index) =>
+    book ? <div key={index}>{book.data.title}</div> : null,
   );
 }
 ```
@@ -112,9 +113,10 @@ function BookList() {
 ```
 
 Every loaded page stays live. A document that is added, removed or reordered
-shows up in the right place, and no row is skipped or shown twice. Each page
-reads its documents once, and loading the next page reads the last page once
-more. Rows already on screen stay visible while the next page loads.
+shows up in the right place, and no row is shown twice. When a change moves a
+document from one page to another, it can be missing from `value` until the
+page it moved to delivers. Each page reads its documents once, and loading the
+next page reads the last page once more. Rows already on screen stay visible while the next page loads.
 
 `value` is an empty array until the first page arrives. `hasMore` comes from
 the first snapshot of the last page, which can come from the local cache, so it

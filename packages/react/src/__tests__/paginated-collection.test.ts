@@ -3,11 +3,12 @@ import {
   type CollectionReference,
   endBefore,
   limit,
+  onSnapshot,
   orderBy,
   startAt,
   where,
 } from "firebase/firestore";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import {
   observeFirestore,
   usePaginatedCollection,
@@ -184,6 +185,19 @@ it("drops the rows of a failed page and retries it with retry", async () => {
   await deliver(3, "c", "d", "e");
   expect(hook.current.error).toBeUndefined();
   expect(names(hook.current.value)).toEqual(["a", "b", "c", "d"]);
+});
+
+it("keeps every row of a settled page when its end document moves into it", async () => {
+  const hook = await renderTwoPages();
+  await deliver(1, "a", "c", "b");
+  expect(names(hook.current.value)).toEqual(["a", "c", "b", "d"]);
+});
+
+it("listens to metadata changes so an acknowledged write unblocks loadMore", async () => {
+  await renderTwoPages();
+  for (const call of vi.mocked(onSnapshot).mock.calls) {
+    expect(call[1]).toEqual({ includeMetadataChanges: true });
+  }
 });
 
 it("waits to load more while the next document has a pending write", async () => {

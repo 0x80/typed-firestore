@@ -124,6 +124,27 @@ it("keeps listeners for a new collection object with the same path and resets on
   expect(activeListeners()).toHaveLength(1);
 });
 
+it("resets when the collection moves to another database with the same path", async () => {
+  let collection = {
+    path: "items",
+    firestore: { name: "first" },
+  } as unknown as CollectionReference<Item>;
+  const renders: unknown[] = [];
+  const hook = await renderHook(() => {
+    const result = useDocuments(collection, ["a"]);
+    renders.push(result);
+    return result;
+  });
+  await deliver(0, "a");
+  renders.length = 0;
+  collection = {
+    path: "items",
+    firestore: { name: "second" },
+  } as unknown as CollectionReference<Item>;
+  await hook.rerender();
+  expect(renders[0]).toEqual([undefined, true]);
+});
+
 it("clears the entries of a failed batch while other batches keep updating", async () => {
   const hook = await renderHook(() => useDocumentsResult(items, makeIds(11)));
   await deliver(0, ...makeIds(10));

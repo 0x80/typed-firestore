@@ -77,8 +77,8 @@ function Reports({ reportIds }: { reportIds: string[] }) {
   return (
     <>
       {error && <Notice>Some reports could not be loaded</Notice>}
-      {value.map((report) =>
-        report ? <Report key={report.id} report={report} /> : null,
+      {value.map((report, index) =>
+        report ? <Report key={index} report={report} /> : null,
       )}
     </>
   );

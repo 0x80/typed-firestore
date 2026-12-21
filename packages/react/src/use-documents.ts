@@ -29,6 +29,8 @@ export type DocumentsResult<T extends DocumentData> = {
 
 type Batching = {
   path: string;
+  /** The same path in another database is another collection. */
+  firestore: CollectionReference<DocumentData>["firestore"];
   /** Increases when the collection changes, so no state carries over. */
   generation: number;
   batches: readonly IdBatch[];
@@ -45,16 +47,18 @@ export function useDocumentsResult<T extends DocumentData>(
 ): DocumentsResult<T> {
   const [stored, setStored] = useState<Batching>(() => ({
     path: collection.path,
+    firestore: collection.firestore,
     generation: 0,
     batches: [],
     hasSettled: false,
   }));
 
   let current =
-    stored.path === collection.path
+    stored.path === collection.path && stored.firestore === collection.firestore
       ? stored
       : {
           path: collection.path,
+          firestore: collection.firestore,
           generation: stored.generation + 1,
           batches: [],
           hasSettled: false,

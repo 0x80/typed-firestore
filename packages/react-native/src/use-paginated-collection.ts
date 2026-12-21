@@ -47,6 +47,12 @@ type Pagination<T extends DocumentData> = {
   pages: readonly Page<T>[];
 };
 
+/**
+ * Metadata changes deliver the acknowledgement of a pending write, which
+ * loadMore waits for before it uses a document as a cursor.
+ */
+const listenOptions = { includeMetadataChanges: true };
+
 const ownConstraintTypes = new Set([
   "limit",
   "limitToLast",
@@ -113,6 +119,7 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
       key: page.key,
       query: pageQuery(current.base, page, pageSize),
     })),
+    listenOptions,
   );
 
   return useMemo(() => {
@@ -132,16 +139,19 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
     const hasMore = isLoadingMore || marker !== undefined;
 
     /**
-     * A page can hold documents beyond its range while its listener restarts,
-     * and a document can show up in two pages for a moment while it moves. The
-     * copy from the most recent snapshot wins.
+     * Until a page that just got an end delivers, it shows the snapshot of its
+     * limited query, which runs past the end. A document can also show up in
+     * two pages for a moment while it moves. The copy from the most recent
+     * snapshot wins.
      */
     const rows = pages.flatMap((page) => {
       const state = states.get(page.key);
       let docs = state?.snapshot?.docs ?? [];
       if (page.end) {
-        const endIndex = docs.findIndex((doc) => doc.id === page.end!.id);
-        if (endIndex !== -1) docs = docs.slice(0, endIndex);
+        if (!state?.isSettled) {
+          const endIndex = docs.findIndex((doc) => doc.id === page.end!.id);
+          if (endIndex !== -1) docs = docs.slice(0, endIndex);
+        }
       } else {
         docs = docs.slice(0, pageSize);
       }

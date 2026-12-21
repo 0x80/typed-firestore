@@ -137,6 +137,8 @@ export function pageQuery<T extends DocumentData>(
     value: (FsMutableDocument<T> | undefined)[] | undefined;
     isLoading: boolean;
     error: FirestoreError | undefined;
+    /** Listens again to the documents whose read failed. */
+    retry: () => void;
   };
   export function useDocumentsResult<T extends DocumentData>(
     collection: CollectionReference<T>,
@@ -203,7 +205,11 @@ export function pageQuery<T extends DocumentData>(
     loadMore: () => void;
   };
   export type PaginatedCollectionResult<T extends DocumentData> =
-    PaginatedCollection<T> & { error: FirestoreError | undefined };
+    PaginatedCollection<T> & {
+      error: FirestoreError | undefined;
+      /** Listens again to the pages whose read failed. */
+      retry: () => void;
+    };
   export function usePaginatedCollectionResult<T extends DocumentData>(
     collection: CollectionReference<T>,
     options: { pageSize: number },
@@ -236,13 +242,13 @@ export function pageQuery<T extends DocumentData>(
   - Review focus 2: constraints rebuilt each render keep the listener; a changed filter or `pageSize` resets, and the first render after it has `value: []`, `isLoading: true`, `error: undefined`.
   - Review focus 1: a new collection object with the same path restarts nothing.
   - Review focus 5: a `loadMore` captured before a filter change does nothing afterwards.
-  - A failed page drops its rows and sets `error`; `loadMore` then restarts only that page.
+  - A failed page drops its rows and sets `error`; `retry` restarts only that page.
   - Rejected constraints and `pageSize: 0` throw before any listener starts.
   - `usePaginatedCollection` throws the wrapped error.
   - Strict Mode: each page's listener is stopped exactly once on unmount.
   - `observeFirestore` sees `listen-start` and `listen-end` for each page listener, and the old last page's restart as a bounded page.
 - [ ] **Step 3:** Run `pnpm --filter @typed-firestore/react test page-query paginated-collection`. Expected: FAIL.
-- [ ] **Step 4: Implement.** State `{ generation, path, base, pageSize, pages }`; reset during render when the path, `pageSize` or `queryEqual(base)` changes, with keys `${generation}:${index}`. `loadMore` calls `retryFailed` when there is an error. Otherwise it takes `docs[pageSize]` of the settled last page, sets it as that page's `end` and appends `{ start: it, end: undefined }`, inside a functional update that checks generation and last key. `hasMore` is `isLoadingMore` or the settled last page holding more than `pageSize` documents. `isLoading` means page 0 has neither a snapshot nor an error.
+- [ ] **Step 4: Implement.** State `{ generation, path, base, pageSize, pages }`; reset during render when the path, `pageSize` or `queryEqual(base)` changes, with keys `${generation}:${index}`. `loadMore` takes `docs[pageSize]` of the settled last page, sets it as that page's `end` and appends `{ start: it, end: undefined }`, inside a functional update that checks generation and last key. The `Result` hook returns `retry: retryFailed`. `hasMore` is `isLoadingMore` or the settled last page holding more than `pageSize` documents. `isLoading` means page 0 has neither a snapshot nor an error.
 - [ ] **Step 5:** Run the test command. Expected: PASS. Then the global check commands.
 - [ ] **Step 6: Commit** `Add usePaginatedCollection to React for live paginated lists`.
 
@@ -353,6 +359,6 @@ Open the PR with the `make-pr` skill. The body has a short section on why this r
 
 - `useCollectionQueries` is dropped. StaffTraveler only used it to build pagination; its one real multi-query case (the loads screen) needs documents by ID, which `useDocuments` covers.
 - Pagination bounds each page by cursors at both ends instead of growing one query, so earlier rows aren't re-read on every expansion (about 200 reads instead of 1,110 for 10 pages of 20).
-- The API follows the library's conventions: unsuffixed hooks throw and `Result` hooks return errors, `pageSize` is required, the first page and later pages have separate loading flags, and `loadMore` retries after a failure.
+- The API follows the library's conventions: unsuffixed hooks throw and `Result` hooks return errors, `pageSize` is required, the first page and later pages have separate loading flags, and the `Result` hooks return `retry`, which listens again to failed pages or batches.
 
 After the PR exists, close #43 with a comment linking to it.
