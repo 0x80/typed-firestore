@@ -8,6 +8,10 @@ Typed hooks for subscribing to Firestore documents and collections in React
 Native applications, backed by
 [React Native Firebase](https://rnfirebase.io/).
 
+When a live hook switches documents or queries, it ignores snapshots and
+errors from the previous listener. An equivalent reference or query keeps
+the existing subscription.
+
 ## Usage
 
 All [React hooks](/react/hooks) are available with the same API, but use
