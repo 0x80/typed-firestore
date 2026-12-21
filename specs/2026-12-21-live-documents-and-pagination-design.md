@@ -48,7 +48,7 @@ The third case looked like it needed a general "changing set of queries" hook. I
 
 ### For pagination
 
-1. **One query with a growing limit** (#43). Consistent order and no skipped rows, but every expansion re-reads all earlier rows: 10 pages of 20 cost about 1,110 reads instead of 200.
+1. **One query with a growing limit** (#43). Consistent order and no skipped rows, but every expansion re-reads all earlier rows: 10 pages of 20 cost about 1,110 reads. Bounded pages (approach 3) cost about 390, because each page is read once and the previous last page once more when the next one loads.
 2. **One listener per page, each starting after the last document of the previous page** (StaffTraveler today). Every row is read once, but each page has a fixed size. A new document near the top pushes a row out of page 1, and page 2 doesn't pick it up, so the row disappears until the list resets.
 3. **One listener per page, each page bounded by cursors at both ends.** Picked. Page ranges are disjoint and cover the whole list, so a new or moved document lands in exactly one page. Every row is read once per listener. It is the most complex to build, and a page can grow beyond `pageSize` when many documents land in its range.
 
