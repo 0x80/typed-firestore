@@ -202,3 +202,18 @@ it("returns the same states map while nothing changed", async () => {
   await hook.rerender();
   expect(hook.current.states).toBe(states);
 });
+
+it("stops the kept listener when its replacement fails to subscribe", async () => {
+  let name = "first";
+  const hook = await renderHook(() =>
+    useQueryListeners("items", [target("a", name)]),
+  );
+  await deliver(0, "old");
+  vi.mocked(onSnapshot).mockImplementationOnce(() => {
+    throw failure;
+  });
+  name = "second";
+  await hook.rerender();
+  expect(listeners[0]!.stop).toHaveBeenCalledOnce();
+  expect(hook.current.states.get("a")).toMatchObject({ error: failure });
+});

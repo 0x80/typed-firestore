@@ -8,8 +8,8 @@ import {
 } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { batchIds, type IdBatch } from "./live/batch-ids";
+import { snapshotDocuments } from "./live/snapshot-documents";
 import { useQueryListeners } from "./live/use-query-listeners";
-import { makeMutableDocument } from "./make-mutable-document";
 import type { FsMutableDocument } from "./types";
 import { getErrorMessage } from "./utils";
 
@@ -93,10 +93,8 @@ export function useDocumentsResult<T extends DocumentData>(
       const snapshot = states.get(batch.key)?.snapshot;
       if (!snapshot) continue;
       const wanted = new Set(batch.ids);
-      for (const document of snapshot.docs) {
-        if (wanted.has(document.id)) {
-          byId.set(document.id, makeMutableDocument(document));
-        }
+      for (const document of snapshotDocuments(snapshot)) {
+        if (wanted.has(document.id)) byId.set(document.id, document);
       }
     }
     return joinedIds === ""

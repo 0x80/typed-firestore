@@ -11,8 +11,8 @@ import type {
 } from "~/firestore-types";
 import { useMemo, useState } from "react";
 import { type Page, pageQuery } from "./live/page-query";
+import { snapshotDocuments } from "./live/snapshot-documents";
 import { useQueryListeners } from "./live/use-query-listeners";
-import { makeMutableDocument } from "./make-mutable-document";
 import { query } from "./typed-modular";
 import type { FsMutableDocument } from "./types";
 import { getErrorMessage, isDefined } from "./utils";
@@ -146,7 +146,7 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
      */
     const rows = pages.flatMap((page) => {
       const state = states.get(page.key);
-      let docs = state?.snapshot?.docs ?? [];
+      let docs = state?.snapshot ? snapshotDocuments(state.snapshot) : [];
       if (page.end) {
         if (!state?.isSettled) {
           const endIndex = docs.findIndex((doc) => doc.id === page.end!.id);
@@ -166,7 +166,7 @@ export function usePaginatedCollectionResult<T extends DocumentData>(
     for (const { doc, sequence } of rows) {
       if (seen.has(doc.id) || sequence !== newest.get(doc.id)) continue;
       seen.add(doc.id);
-      value.push(makeMutableDocument(doc));
+      value.push(doc);
     }
 
     function loadMore() {

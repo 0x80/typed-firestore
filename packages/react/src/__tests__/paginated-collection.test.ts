@@ -259,3 +259,18 @@ it("reports every page listener to observeFirestore", async () => {
   expect(events.filter((type) => type === "listen-start")).toHaveLength(3);
   expect(events.filter((type) => type === "listen-end")).toHaveLength(3);
 });
+
+it("keeps the row objects of pages that did not get a new snapshot", async () => {
+  const hook = await renderHook(() =>
+    usePaginatedCollectionResult(items, { pageSize: 2 }, orderBy("name")),
+  );
+  await deliver(0, "a", "b", "c");
+  const first = hook.current.value[0];
+  await act(async () => hook.current.loadMore());
+  expect(hook.current.value[0]).toBe(first);
+  await deliver(2, "c", "d", "e");
+  expect(hook.current.value[0]).toBe(first);
+  const third = hook.current.value[2];
+  await deliver(1, "a", "b");
+  expect(hook.current.value[2]).toBe(third);
+});

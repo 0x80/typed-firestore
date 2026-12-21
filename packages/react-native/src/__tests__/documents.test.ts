@@ -185,3 +185,12 @@ it("queries each batch by document id and reports it to observeFirestore", async
   expect(where).toHaveBeenCalledWith("__name__", "in", ["d10"]);
   expect(events.filter((type) => type === "listen-start")).toHaveLength(2);
 });
+
+it("keeps the document objects of batches that did not get a new snapshot", async () => {
+  const hook = await renderHook(() => useDocuments(items, makeIds(12)));
+  await deliver(0, ...makeIds(10));
+  await deliver(1, "d10", "d11");
+  const first = hook.current[0]?.[0];
+  await deliver(1, "d10", "d11");
+  expect(hook.current[0]?.[0]).toBe(first);
+});

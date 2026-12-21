@@ -76,8 +76,11 @@ function reconcile<T extends DocumentData>(
  * Keeps one live listener per key. A key whose query changes gets a new
  * listener but keeps its last snapshot until the new listener delivers, so the
  * caller can keep showing it. The replaced listener also stays until then, so
- * the SDK keeps its documents in the cache for the new query. New and changed
- * keys are visible on the same render that introduces them.
+ * the SDK keeps its documents in the cache for the new query. While online,
+ * the SDK holds back a first snapshot from the cache that has no documents,
+ * unless the query has cached results, so the new listener's first snapshot
+ * still has the shown documents. New and changed keys are visible on the same
+ * render that introduces them.
  */
 export function useQueryListeners<T extends DocumentData>(
   collectionPath: string,
@@ -154,6 +157,14 @@ export function useQueryListeners<T extends DocumentData>(
         }));
       }
       let unsubscribe: (() => void) | undefined;
+      /**
+       * Registered before subscribing, so a subscription that throws still
+       * counts as this key's listener and stops the replaced one.
+       */
+      running.set(target, () => {
+        isListening = false;
+        unsubscribe?.();
+      });
       try {
         unsubscribe = listenToCollection(
           target.query,
@@ -175,10 +186,6 @@ export function useQueryListeners<T extends DocumentData>(
       } catch (error) {
         onError(error as FirestoreError);
       }
-      running.set(target, () => {
-        isListening = false;
-        unsubscribe?.();
-      });
     }
   }, [entries, collectionPath, options]);
 
