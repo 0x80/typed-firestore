@@ -7,4 +7,6 @@ export * from "./observer";
 export * from "./types";
 export * from "./use-collection";
 export * from "./use-document";
+export * from "./use-documents";
+export * from "./use-paginated-collection";
 export * from "./write-document";

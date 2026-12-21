@@ -35,6 +35,9 @@ typed abstractions that work with Firebase's web SDK (`firebase/firestore`).
 - `useSpecificDocument`, `useSpecificDocumentData` - Hooks that accept
   `DocumentReference` directly
 - `useCollection`, `useCollectionOnce` - Collection query hooks
+- `useDocuments`, `useDocumentsResult` - Documents by id, read in batches
+- `usePaginatedCollection`, `usePaginatedCollectionResult` - Live lists that
+  grow a page at a time
 - `getDocument*`, `getSpecificDocument*` - Non-hook fetch functions for use with
   ReactQuery etc.
 - `setDocument`, `setSpecificDocument` - Create or overwrite documents
