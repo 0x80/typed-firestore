@@ -93,6 +93,11 @@ A `Result` hook does not log the error it returns. To report these errors in one
 place, register a listener with
 [`observeFirestore`](/react-native/observing), which also receives them.
 
+`useDocumentsResult` and `usePaginatedCollectionResult` return a list. A failed
+read clears only the documents it covered and sets `error`, and the rest keep
+updating. The `loadMore` of `usePaginatedCollectionResult` retries the pages
+that failed.
+
 The [hooks page](/react-native/hooks#result-hooks) lists all `Result` hooks.
 
 ## Functions
