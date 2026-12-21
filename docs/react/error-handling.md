@@ -7,10 +7,11 @@ description: "Why the Typed Firestore React hooks throw errors by default, what 
 The hooks throw Firestore errors during render instead of returning them. This
 is not common practice, but it is a deliberate choice.
 
-| Hooks                            | Missing document                      | Firestore error |
-| -------------------------------- | ------------------------------------- | --------------- |
-| Default, like `useDocument`      | Stays loading                         | Throws          |
-| `Maybe`, like `useDocumentMaybe` | Finishes loading, returns `undefined` | Throws          |
+| Hooks                               | Missing document                       | Firestore error     |
+| ----------------------------------- | -------------------------------------- | ------------------- |
+| Default, like `useDocument`         | Stays loading                          | Throws              |
+| `Maybe`, like `useDocumentMaybe`    | Finishes loading, returns `undefined`  | Throws              |
+| `Result`, like `useDocumentsResult` | Finishes loading, entry is `undefined` | Returned as `error` |
 
 A query that matches nothing is not an error. `useCollection` returns an empty
 array.
@@ -60,6 +61,39 @@ return <div>{user.data.displayName}</div>;
 ```
 
 A `Maybe` hook still throws if the read fails.
+
+## Result Variants
+
+Use a `Result` hook when the component itself has to respond to a failure. For
+example, a user can lose access to some of the documents in a list while they
+are looking at it, and you want to show the rest instead of an error boundary.
+
+```tsx
+function Reports({ reportIds }: { reportIds: string[] }) {
+  const { value, error } = useDocumentsResult(refs.reports, reportIds);
+
+  if (!value) return <Spinner />;
+
+  return (
+    <>
+      {error && <Notice>Some reports could not be loaded</Notice>}
+      {value.map((report) =>
+        report ? <Report key={report.id} report={report} /> : null,
+      )}
+    </>
+  );
+}
+```
+
+A failed read clears only the documents it covered and sets `error`. The rest
+keep updating. `usePaginatedCollectionResult` works the same way per page, and
+its `loadMore` retries the pages that failed.
+
+`error` is the original error from the SDK. A `Result` hook does not log it.
+To report these errors in one place, register a listener with
+[`observeFirestore`](/react/observing), which also receives them.
+
+The [hooks page](/react/hooks#result-hooks) lists all `Result` hooks.
 
 ## Functions
 
